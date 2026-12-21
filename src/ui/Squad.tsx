@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import type { Formation, Game, Pos } from '../game/types'
+import type { Game, Pos } from '../game/types'
 import type { Update } from '../App'
 import { money, quickSell, squadOf } from '../game/market'
-import { available, currentLineup, roundMoney, shape } from '../game/players'
+import { available, currentLineup, FORMATIONS, roundMoney, shape } from '../game/players'
 import { PosTag, Skill, Status } from './bits'
 
-const FORMATIONS: Formation[] = ['4-4-2', '4-3-3', '3-5-2', '5-3-2', '4-5-1', '3-4-3']
 const ORDER: Record<Pos, number> = { P: 0, D: 1, C: 2, A: 3 }
 
 export function Squad({ game, update }: { game: Game; update: Update }) {
@@ -58,7 +57,7 @@ export function Squad({ game, update }: { game: Game; update: Update }) {
                 <button className="xi-toggle" aria-pressed={lineup.has(p.id)} disabled={!available(p)} onClick={() => toggle(p.id)}
                   aria-label={lineup.has(p.id) ? `Togli ${p.name} dai titolari` : `Metti ${p.name} titolare`} />
               </td>
-              <td><PosTag pos={p.pos} /></td>
+              <td><PosTag pos={p.pos} role={p.role} /></td>
               <td className="l name">{p.name} <Status p={p} /></td>
               <td>{p.age}</td>
               <td><Skill value={p.skill} /></td>

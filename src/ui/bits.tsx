@@ -12,8 +12,8 @@ export function Crest({ team, size = 22 }: { team: Team; size?: number }) {
   )
 }
 
-export function PosTag({ pos }: { pos: Pos }) {
-  return <span className={`pos pos-${pos}`} title={POS_NAME[pos]}>{pos}</span>
+export function PosTag({ pos, role }: { pos: Pos; role?: string }) {
+  return <span className={`pos pos-${pos} ${role ? 'wide' : ''}`} title={POS_NAME[pos]}>{role ?? pos}</span>
 }
 
 export function Skill({ value }: { value: number }) {

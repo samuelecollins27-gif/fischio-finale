@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import type { Game } from './game/types'
 import { load, save } from './save'
 import { money } from './game/market'
-import { endSeason, seasonOver } from './game/season'
+import { divName, endSeason, finishRound, myFixture, seasonLabel, seasonOver, startRound } from './game/season'
 import { Start } from './ui/Start'
 import { Squad } from './ui/Squad'
 import { Table } from './ui/Table'
@@ -42,6 +42,9 @@ export default function App() {
 
   const me = game.teams[game.myTeam]
   const over = seasonOver(game)
+  const resting = !over && !myFixture(game)
+  // matchday number within my own division (it rests on some of the season's slots)
+  const myRound = game.fixtures.filter(f => f.round < game.round && (f.home === game.myTeam || f.away === game.myTeam)).length + 1
 
   return (
     <div className="shell">
@@ -50,18 +53,22 @@ export default function App() {
           <Crest team={me} size={34} />
           <div>
             <div className="club-name">{me.name}</div>
-            <div className="club-sub">{me.div === 1 ? 'Prima' : 'Seconda'} Divisione, stagione {game.season}</div>
+            <div className="club-sub">{divName(me)}, stagione {seasonLabel(game.season)}</div>
           </div>
         </div>
         <div className="budget" title="Budget del club">
           <span className="budget-label">Budget</span>
           <span className={me.budget < 0 ? 'neg' : ''}>{money(me.budget)}</span>
         </div>
-        {!playing && !over && (
-          <button className="btn-play" onClick={() => setPlaying(true)}>
-            Gioca la {game.round + 1}ª giornata
+        {!playing && !over && (resting ? (
+          <button className="btn-play" onClick={() => update(g => finishRound(g, startRound(g), Math.random))}>
+            Turno di riposo: simula la giornata
           </button>
-        )}
+        ) : (
+          <button className="btn-play" onClick={() => setPlaying(true)}>
+            Gioca la {myRound}ª giornata
+          </button>
+        ))}
       </header>
 
       {playing ? (

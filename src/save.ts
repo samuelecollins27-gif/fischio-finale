@@ -7,7 +7,7 @@ export function load(): Game | null {
     const raw = localStorage.getItem(KEY)
     if (!raw) return null
     const g = JSON.parse(raw) as Game
-    return g.version === 1 ? g : null
+    return g.version === 2 ? g : null
   } catch {
     return null
   }

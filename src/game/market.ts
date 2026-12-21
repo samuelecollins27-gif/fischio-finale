@@ -93,7 +93,7 @@ export function aiMarket(g: Game, rng: Rng) {
     const listed = g.players.filter(p => p.forSale && p.teamId !== g.myTeam)
     const p = listed.length ? pick(rng, listed) : undefined
     if (p && !sellBlock(g, p)) {
-      const buyers = ai.filter(t => t.id !== p.teamId && t.budget >= p.value * 1.5 && squadOf(g, t.id).length < MAX_SQUAD - 2)
+      const buyers = ai.filter(t => t.id !== p.teamId && t.budget >= p.value * 1.5 && squadOf(g, t.id).length < 25)
       if (buyers.length) {
         const to = pick(rng, buyers)
         news(g, `Mercato: ${p.name} passa da ${g.teams[p.teamId].short} a ${to.short}`)

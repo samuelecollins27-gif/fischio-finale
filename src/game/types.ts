@@ -1,3 +1,5 @@
+import type { LeagueId } from './leagues'
+
 /** P portiere, D difensore, C centrocampista, A attaccante */
 export type Pos = 'P' | 'D' | 'C' | 'A'
 
@@ -5,6 +7,8 @@ export interface Player {
   id: number
   name: string
   pos: Pos
+  /** detailed role, e.g. DC, TS, COC, ATT */
+  role: string
   age: number
   /** 1–99 */
   skill: number
@@ -28,7 +32,11 @@ export interface Team {
   id: number
   name: string
   short: string
-  div: 1 | 2
+  league: LeagueId
+  /** 1 top flight (plays), 2 second tier (only a pool for promotion and the market) */
+  tier: 1 | 2
+  /** 1–99, drives squad level, crowd and money */
+  rep: number
   colors: [string, string]
   /** k€ */
   budget: number
@@ -39,10 +47,11 @@ export interface Team {
   lineup: number[]
 }
 
-export type Formation = '4-4-2' | '4-3-3' | '3-5-2' | '5-3-2' | '4-5-1' | '3-4-3'
+export type Formation = '4-4-2' | '4-3-3' | '4-2-3-1' | '3-5-2' | '5-3-2' | '4-5-1' | '3-4-3'
 
 export interface Fixture {
-  div: 1 | 2
+  league: LeagueId
+  tier: 1 | 2
   round: number
   home: number
   away: number
@@ -52,10 +61,11 @@ export interface Fixture {
 
 export interface SeasonRecord {
   season: number
-  champion1: string
-  champion2: string
+  /** champion of each division, keyed like 'ITA1', 'ENG2' */
+  champions: Record<string, string>
   myTeam: string
-  myDiv: 1 | 2
+  myLeague: LeagueId
+  myTier: 1 | 2
   myPos: number
 }
 
@@ -67,7 +77,7 @@ export interface Finance {
 }
 
 export interface Game {
-  version: 1
+  version: 2
   manager: string
   season: number
   /** next round to play, 0-based */

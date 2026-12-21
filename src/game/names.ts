@@ -1,33 +1,30 @@
-export const FIRST = [
-  'Luca', 'Marco', 'Matteo', 'Andrea', 'Davide', 'Simone', 'Federico', 'Alessio', 'Lorenzo', 'Riccardo',
-  'Gabriele', 'Tommaso', 'Nicolò', 'Edoardo', 'Filippo', 'Pietro', 'Giacomo', 'Stefano', 'Daniele', 'Mattia',
-  'Samuele', 'Christian', 'Manuel', 'Emanuele', 'Diego', 'Bruno', 'Iker', 'Joao', 'Mateus', 'Kofi',
-  'Youssef', 'Jonas', 'Erik', 'Milan', 'Luka', 'Ivan', 'Tiago', 'Rafael', 'Nico', 'Hugo',
-  'Oscar', 'Leo', 'Aaron', 'Ismael', 'Sami', 'Adam', 'Viktor', 'Elias', 'Noah', 'Dario',
-]
+import type { LeagueId } from './leagues'
 
-export const LAST = [
-  'Rossetti', 'Bianchini', 'Ferraro', 'Colombo', 'Ricci', 'Marino', 'Greco', 'Bruno', 'Galli', 'Conti',
-  'De Luca', 'Mancini', 'Costa', 'Giordano', 'Rizzo', 'Lombardi', 'Moretti', 'Barbieri', 'Fontana', 'Santoro',
-  'Mariani', 'Rinaldi', 'Caruso', 'Ferrara', 'Gatti', 'Pellegrini', 'Palumbo', 'Sanna', 'Fabbri', 'Monti',
-  'Valentini', 'Serra', 'Leone', 'Longo', 'Gentile', 'Martinelli', 'Vitale', 'Lodi', 'Testa', 'Cattaneo',
-  'Silvestri', 'Neri', 'Orlando', 'Benedetti', 'Farina', 'Bellini', 'Basile', 'Riva', 'Donati', 'Piras',
-  'Ndiaye', 'Okafor', 'Haddad', 'Novak', 'Kovač', 'Lindqvist', 'Moreira', 'Santos', 'Dubois', 'Weber',
-  'Jansen', 'Petrov', 'Herrera', 'Mendes', 'Diallo', 'Berg', 'Horvat', 'Sørensen', 'Álvarez', 'Traoré',
-]
+type Pool = { first: string[]; last: string[] }
 
-/** Invented towns, so no real club is portrayed. */
-export const TOWNS = [
-  'Valbruna', 'Montecorvo', 'Portoselva', 'Roccalta', 'Fiumara', 'Castelvento', 'Borgonero', 'Lagomaggio',
-  'Pietralunga', 'Marinella', 'Collefiorito', 'Torrebianca', 'Vallescura', 'Acquachiara', 'Sassoferro', 'Pratorosso',
-  'Ventimiglio', 'Campobello', 'Serravalle Alta', 'Malaspina', 'Bosconero', 'Altamura Nuova', 'Capodimare', 'Ripalta',
-]
-
-export const PREFIX = ['', '', '', 'Atletico', 'Sporting', 'Virtus', 'Unione', 'Audace', 'Real', 'Pro', 'Libertas', 'Fulgor', 'Robur', 'Calcio']
-export const SUFFIX = ['', '', '', '', 'FC', '1909', '1921', 'United', 'Calcio']
-
-export const COLORS: [string, string][] = [
-  ['#c8102e', '#ffffff'], ['#1d4ed8', '#ffffff'], ['#111111', '#ffffff'], ['#fbbf24', '#1e3a8a'],
-  ['#15803d', '#ffffff'], ['#7c2d12', '#fde68a'], ['#6d28d9', '#ffffff'], ['#0e7490', '#f8fafc'],
-  ['#ea580c', '#111111'], ['#ffffff', '#b91c1c'], ['#38bdf8', '#0f172a'], ['#9f1239', '#facc15'],
-]
+export const NAMES: Record<LeagueId | 'INT', Pool> = {
+  ITA: {
+    first: ['Luca', 'Marco', 'Matteo', 'Andrea', 'Davide', 'Simone', 'Federico', 'Alessio', 'Lorenzo', 'Riccardo', 'Gabriele', 'Tommaso', 'Nicolò', 'Edoardo', 'Filippo', 'Pietro', 'Giacomo', 'Stefano', 'Daniele', 'Mattia', 'Samuele', 'Christian', 'Manuel', 'Emanuele', 'Diego'],
+    last: ['Rossetti', 'Bianchini', 'Ferraro', 'Colombo', 'Ricci', 'Marino', 'Greco', 'Galli', 'Conti', 'De Luca', 'Mancini', 'Costa', 'Giordano', 'Rizzo', 'Lombardi', 'Moretti', 'Barbieri', 'Fontana', 'Santoro', 'Mariani', 'Rinaldi', 'Caruso', 'Gatti', 'Pellegrini', 'Palumbo', 'Sanna', 'Fabbri', 'Monti', 'Valentini', 'Serra', 'Leone', 'Longo', 'Gentile', 'Martinelli', 'Vitale', 'Testa', 'Cattaneo', 'Silvestri', 'Neri', 'Benedetti', 'Farina', 'Bellini', 'Basile', 'Riva', 'Donati', 'Piras'],
+  },
+  ENG: {
+    first: ['Jack', 'Harry', 'James', 'Oliver', 'George', 'Charlie', 'Thomas', 'Alfie', 'Jacob', 'Ben', 'Callum', 'Ryan', 'Jordan', 'Liam', 'Mason', 'Reece', 'Tyler', 'Kyle', 'Luke', 'Joe', 'Sam', 'Lewis', 'Connor', 'Danny', 'Marcus'],
+    last: ['Walker', 'Bennett', 'Clarke', 'Hughes', 'Turner', 'Hill', 'Cooper', 'Ward', 'Morris', 'Wright', 'Harris', 'Robinson', 'Wood', 'Thompson', 'Hall', 'Green', 'Baker', 'Shaw', 'Lloyd', 'Barnes', 'Fletcher', 'Holmes', 'Mills', 'Palmer', 'Webb', 'Kelly', 'Parker', 'Murray', 'Stone', 'Carter', 'Graham', 'Hayes', 'Bailey', 'Foster', 'Burton', 'Chambers', 'Doyle', 'Owen', 'Rhodes', 'Spencer'],
+  },
+  ESP: {
+    first: ['Pablo', 'Álvaro', 'Sergio', 'Javier', 'Daniel', 'Adrián', 'Iván', 'Raúl', 'Marcos', 'Hugo', 'Mario', 'Rubén', 'Iker', 'Unai', 'Aitor', 'Jorge', 'Carlos', 'Diego', 'Fermín', 'Gonzalo', 'Nico', 'Óscar', 'Alejandro', 'Víctor', 'Miguel'],
+    last: ['García', 'Martínez', 'López', 'Sánchez', 'Pérez', 'Gómez', 'Martín', 'Jiménez', 'Ruiz', 'Hernández', 'Díaz', 'Moreno', 'Muñoz', 'Álvarez', 'Romero', 'Navarro', 'Torres', 'Domínguez', 'Gil', 'Vázquez', 'Serrano', 'Ramos', 'Blanco', 'Molina', 'Castro', 'Ortega', 'Delgado', 'Morales', 'Ortiz', 'Iglesias', 'Garrido', 'Cortés', 'Lozano', 'Cano', 'Prieto', 'Méndez', 'Calvo', 'Vidal', 'Herrera', 'Peña'],
+  },
+  GER: {
+    first: ['Lukas', 'Leon', 'Finn', 'Jonas', 'Tim', 'Felix', 'Niklas', 'Jan', 'Paul', 'Max', 'Moritz', 'Florian', 'Tobias', 'Kevin', 'Julian', 'Simon', 'Marvin', 'Dennis', 'Nico', 'Jannik', 'Kai', 'Lars', 'Robin', 'Erik', 'Malte'],
+    last: ['Müller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker', 'Schulz', 'Hoffmann', 'Koch', 'Richter', 'Klein', 'Wolf', 'Schröder', 'Neumann', 'Schwarz', 'Zimmermann', 'Braun', 'Krüger', 'Hartmann', 'Lange', 'Werner', 'Krause', 'Lehmann', 'Köhler', 'Maier', 'Herrmann', 'Walter', 'König', 'Mayer', 'Huber', 'Kaiser', 'Fuchs', 'Peters', 'Lang', 'Scholz', 'Möller', 'Weiß', 'Jung'],
+  },
+  FRA: {
+    first: ['Lucas', 'Hugo', 'Théo', 'Louis', 'Nathan', 'Enzo', 'Mathis', 'Jules', 'Maxime', 'Antoine', 'Clément', 'Bastien', 'Kylian', 'Rayan', 'Yanis', 'Adrien', 'Florian', 'Romain', 'Quentin', 'Benjamin', 'Malo', 'Baptiste', 'Corentin', 'Damien', 'Victor'],
+    last: ['Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand', 'Leroy', 'Moreau', 'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Garcia', 'David', 'Bertrand', 'Roux', 'Vincent', 'Fournier', 'Morel', 'Girard', 'André', 'Mercier', 'Dupont', 'Lambert', 'Bonnet', 'François', 'Martinez', 'Legrand', 'Garnier', 'Faure', 'Rousseau', 'Blanc', 'Guerin', 'Muller', 'Henry', 'Roussel', 'Nicolas', 'Perrin'],
+  },
+  INT: {
+    first: ['Kofi', 'Youssef', 'Mateus', 'Joao', 'Luka', 'Ivan', 'Tiago', 'Rafael', 'Erik', 'Jonas', 'Milan', 'Sami', 'Viktor', 'Elias', 'Noah', 'Amadou', 'Ibrahim', 'Moussa', 'Bruno', 'Santiago', 'Federico', 'Kenji', 'Takumi', 'Arda', 'Kerem'],
+    last: ['Ndiaye', 'Okafor', 'Haddad', 'Novak', 'Kovač', 'Lindqvist', 'Moreira', 'Santos', 'Jansen', 'Petrov', 'Mendes', 'Diallo', 'Berg', 'Horvat', 'Sørensen', 'Traoré', 'Camara', 'Mensah', 'Silva', 'Ferreira', 'Van Dijkman', 'De Vries', 'Nowak', 'Kowalski', 'Yilmaz', 'Suzuki', 'Tanaka', 'Rodríguez', 'Fernández', 'Kamara', 'Mbeki', 'Osei', 'Hansen', 'Nielsen', 'Popescu'],
+  },
+}

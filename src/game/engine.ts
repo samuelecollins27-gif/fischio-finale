@@ -4,7 +4,7 @@ import { available, currentLineup } from './players'
 
 export const MAX_SUBS = 5
 /** chance of an attack ending in a shot, per minute */
-export const CHANCE_PER_MIN = 0.088
+export const CHANCE_PER_MIN = 0.12
 
 export type EventKind = 'goal' | 'save' | 'miss' | 'yellow' | 'red' | 'injury' | 'sub'
 
@@ -42,23 +42,32 @@ export interface MatchState {
   done: boolean
 }
 
-const W_ATK: Record<Pos, number> = { P: 0, D: 0.2, C: 0.55, A: 1 }
+const W_ATK: Record<Pos, number> = { P: 0, D: 0.2, C: 0.6, A: 1 }
 const W_DEF: Record<Pos, number> = { P: 1.5, D: 1, C: 0.5, A: 0.1 }
 const W_MID: Record<Pos, number> = { P: 0, D: 0.3, C: 1, A: 0.3 }
-// weight sums of a 4-4-2, so a 4-4-2 of 70s rates 70 everywhere
-const N_ATK = 5, N_DEF = 7.7, N_MID = 5.8
 
 export type Lookup = Map<number, Player>
 
+/**
+ * Attack, defence and midfield of the side on the pitch: weighted averages of skill, so a
+ * different formation shifts them a little (+3.5% per extra man in a line) instead of rewriting them.
+ * Missing players (red cards, no subs left) weaken every line.
+ */
 export function powers(side: Side, players: Lookup) {
-  let atk = 0, def = 0, mid = 0
-  for (const id of side.onPitch) {
-    const p = players.get(id)!
-    atk += p.skill * W_ATK[p.pos]
-    def += p.skill * W_DEF[p.pos]
-    mid += p.skill * W_MID[p.pos]
+  const xi = side.onPitch.map(id => players.get(id)!)
+  const avg = (w: Record<Pos, number>) => {
+    let s = 0, n = 0
+    for (const p of xi) { s += p.skill * w[p.pos]; n += w[p.pos] }
+    return n ? s / n : 30
   }
-  return { atk: atk / N_ATK, def: def / N_DEF, mid: mid / N_MID }
+  const count = (pos: Pos) => xi.filter(p => p.pos === pos).length
+  const D = count('D'), C = count('C'), A = count('A')
+  const short = Math.pow(xi.length / 11, 0.7)
+  return {
+    atk: avg(W_ATK) * (1 + 0.035 * (A - 2) + 0.012 * (C - 4)) * short,
+    def: avg(W_DEF) * (1 + 0.035 * (D - 4) + 0.012 * (C - 4)) * short,
+    mid: avg(W_MID) * (1 + 0.035 * (C - 4)) * short,
+  }
 }
 
 function makeSide(team: Team, squad: Player[]): Side {
@@ -116,7 +125,7 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, autoSubs: [
   const ph = powers(h, players), pa = powers(a, players)
   ph.mid *= 1.05
   ph.atk *= 1.04
-  const homeShare = ph.mid ** 2.2 / (ph.mid ** 2.2 + pa.mid ** 2.2)
+  const homeShare = ph.mid ** 5 / (ph.mid ** 5 + pa.mid ** 5)
 
   if (rng() < CHANCE_PER_MIN) {
     const s: 0 | 1 = rng() < homeShare ? 0 : 1
@@ -126,7 +135,7 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, autoSubs: [
     const shooters = side.onPitch.map(id => players.get(id)!).filter(p => p.pos !== 'P')
     if (shooters.length) {
       const shooter = weighted(rng, shooters, p => ({ P: 0, D: 0.7, C: 2.2, A: 5 })[p.pos] * (p.skill / 50) ** 2)
-      const pGoal = Math.min(0.6, Math.max(0.06, 0.27 * (att.atk / Math.max(1, dfn.def)) ** 2.2))
+      const pGoal = Math.min(0.6, Math.max(0.05, 0.2 * (att.atk / Math.max(1, dfn.def)) ** 3.2))
       const keeper = opp.onPitch.map(id => players.get(id)!).find(p => p.pos === 'P')
       if (rng() < pGoal) {
         side.goals++

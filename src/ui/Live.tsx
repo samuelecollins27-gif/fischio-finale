@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Game } from '../game/types'
 import { stepMinute, substitute, type MatchEvent, type MatchState } from '../game/engine'
-import { finishRound, lookup, startRound } from '../game/season'
+import { DIVISIONS, divKey, divName, finishRound, lookup, startRound } from '../game/season'
 import { Crest, PosTag } from './bits'
 
 type Phase = 'pre' | 'run' | 'pause' | 'half' | 'end'
@@ -21,10 +21,13 @@ export function Live({ game, onDone }: { game: Game; onDone: (fn: (g: Game) => v
 
   const mine = ms.find(m => m.sides.some(s => s.teamId === game.myTeam))!
   const s: 0 | 1 = mine.sides[0].teamId === game.myTeam ? 0 : 1
-  const myDiv = game.teams[game.myTeam].div
+  const meT = game.teams[game.myTeam]
   const others = ms.filter(m => m !== mine)
-  const sameDiv = others.filter(m => game.fixtures[m.fixture].div === myDiv)
-  const otherDiv = others.filter(m => game.fixtures[m.fixture].div !== myDiv)
+  const isMine = (m: MatchState) => { const f = game.fixtures[m.fixture]; return f.league === meT.league && f.tier === meT.tier }
+  const sameDiv = others.filter(isMine)
+  const otherDivs = DIVISIONS.filter(d => !(d.league === meT.league && d.tier === meT.tier))
+    .map(d => ({ d, list: others.filter(m => { const f = game.fixtures[m.fixture]; return f.league === d.league && f.tier === d.tier }) }))
+    .filter(x => x.list.length)
 
   useEffect(() => {
     if (phase !== 'run') return
@@ -120,7 +123,7 @@ export function Live({ game, onDone }: { game: Game; onDone: (fn: (g: Game) => v
               return (
                 <li key={id}>
                   <button disabled={!canSub} aria-pressed={outPick === id} onClick={() => setOutPick(outPick === id ? null : id)}>
-                    <PosTag pos={p.pos} /> <span className="nm">{p.name}</span>
+                    <PosTag pos={p.pos} role={p.role} /> <span className="nm">{p.name}</span>
                     {side.booked.includes(id) && <span aria-label="ammonito">🟨</span>}
                     {side.injuredNow.includes(id) && <span aria-label="infortunato">✚</span>}
                     <b>{p.skill}</b>
@@ -136,7 +139,7 @@ export function Live({ game, onDone }: { game: Game; onDone: (fn: (g: Game) => v
               return (
                 <li key={id}>
                   <button disabled={!canSub || outPick === null} onClick={() => doSub(id)}>
-                    <PosTag pos={p.pos} /> <span className="nm">{p.name}</span><b>{p.skill}</b>
+                    <PosTag pos={p.pos} role={p.role} /> <span className="nm">{p.name}</span><b>{p.skill}</b>
                   </button>
                 </li>
               )
@@ -145,10 +148,14 @@ export function Live({ game, onDone }: { game: Game; onDone: (fn: (g: Game) => v
         </section>
 
         <section className="others">
-          <h3>Altri campi</h3>
+          <h3>{divName(meT)}</h3>
           <Scores list={sameDiv} game={game} />
-          <h4>{myDiv === 1 ? 'Seconda' : 'Prima'} Divisione</h4>
-          <Scores list={otherDiv} game={game} />
+          {otherDivs.map(({ d, list }) => (
+            <details key={divKey(d)}>
+              <summary>{divName(d)}</summary>
+              <Scores list={list} game={game} />
+            </details>
+          ))}
         </section>
       </div>
     </main>

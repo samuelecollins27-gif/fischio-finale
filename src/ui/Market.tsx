@@ -3,6 +3,7 @@ import type { Game, Pos } from '../game/types'
 import type { Update } from '../App'
 import { acceptOffer, askingPrice, buy, money, squadOf } from '../game/market'
 import { MAX_SQUAD } from '../game/players'
+import { LEAGUES, leagueOf, type LeagueId } from '../game/leagues'
 import { Crest, PosTag, Skill } from './bits'
 
 type Sort = 'skill' | 'price' | 'age'
@@ -10,6 +11,8 @@ type Sort = 'skill' | 'price' | 'age'
 export function Market({ game, update }: { game: Game; update: Update }) {
   const me = game.teams[game.myTeam]
   const [pos, setPos] = useState<Pos | ''>('')
+  const [league, setLeague] = useState<LeagueId | ''>('')
+  const [topOnly, setTopOnly] = useState(false)
   const [onlyListed, setOnlyListed] = useState(true)
   const [affordable, setAffordable] = useState(false)
   const [q, setQ] = useState('')
@@ -23,12 +26,14 @@ export function Market({ game, update }: { game: Game; update: Update }) {
       .filter(p => p.teamId !== me.id)
       .filter(p => !onlyListed || p.forSale)
       .filter(p => !pos || p.pos === pos)
+      .filter(p => !league || game.teams[p.teamId].league === league)
+      .filter(p => !topOnly || game.teams[p.teamId].tier === 1)
       .filter(p => !term || p.name.toLowerCase().includes(term) || game.teams[p.teamId].name.toLowerCase().includes(term))
       .map(p => ({ p, price: askingPrice(game, p) }))
       .filter(x => !affordable || x.price <= me.budget)
       .sort((a, b) => sort === 'skill' ? b.p.skill - a.p.skill : sort === 'price' ? a.price - b.price : a.p.age - b.p.age)
       .slice(0, 80)
-  }, [game, me.id, me.budget, onlyListed, pos, q, sort, affordable])
+  }, [game, me.id, me.budget, onlyListed, pos, q, sort, affordable, league, topOnly])
 
   return (
     <div className="market">
@@ -61,6 +66,13 @@ export function Market({ game, update }: { game: Game; update: Update }) {
             <button key={r || 'all'} role="radio" aria-checked={pos === r} className={pos === r ? 'on' : ''} onClick={() => setPos(r)}>{r || 'Tutti'}</button>
           ))}
         </div>
+        <label className="sort">Campionato
+          <select value={league} onChange={e => setLeague(e.target.value as LeagueId | '')}>
+            <option value="">tutti</option>
+            {LEAGUES.map(l => <option key={l.id} value={l.id}>{l.country}</option>)}
+          </select>
+        </label>
+        <label className="check"><input type="checkbox" checked={topOnly} onChange={e => setTopOnly(e.target.checked)} /> Solo prima divisione</label>
         <label className="check"><input type="checkbox" checked={onlyListed} onChange={e => setOnlyListed(e.target.checked)} /> Solo in vendita</label>
         <label className="check"><input type="checkbox" checked={affordable} onChange={e => setAffordable(e.target.checked)} /> Solo quelli che posso pagare</label>
         <label className="sort">Ordina per
@@ -71,7 +83,7 @@ export function Market({ game, update }: { game: Game; update: Update }) {
           </select>
         </label>
       </div>
-      <p className="hint">Rosa: {size}/{MAX_SQUAD}. Chi non è in vendita costa una volta e mezza il suo valore, i big di ogni squadra più del doppio.</p>
+      <p className="hint">Rosa: {size}/{MAX_SQUAD}. Chi non è in vendita costa una volta e mezza il suo valore, i tre migliori di ogni squadra più del doppio.</p>
       {msg && <p className="toast" role="status">{msg}</p>}
 
       {list.length === 0 ? <p className="empty">Nessun giocatore con questi filtri. Prova a togliere "Solo in vendita".</p> : (
@@ -84,11 +96,11 @@ export function Market({ game, update }: { game: Game; update: Update }) {
               const t = game.teams[p.teamId]
               return (
                 <tr key={p.id}>
-                  <td><PosTag pos={p.pos} /></td>
+                  <td><PosTag pos={p.pos} role={p.role} /></td>
                   <td className="l name">{p.name}{p.forSale && <span className="st st-sale">in vendita</span>}</td>
                   <td>{p.age}</td>
                   <td><Skill value={p.skill} /></td>
-                  <td className="l hide-s"><Crest team={t} /> {t.name} <small>{t.div === 1 ? 'I' : 'II'}</small></td>
+                  <td className="l hide-s"><Crest team={t} /> {t.name} <small>{t.tier === 1 ? leagueOf(t.league).name : leagueOf(t.league).lower}</small></td>
                   <td className="num">{money(price)}</td>
                   <td className="num hide-s">{money(p.salary)}</td>
                   <td>

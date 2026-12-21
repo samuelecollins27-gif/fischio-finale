@@ -1,25 +1,32 @@
 import { useState } from 'react'
 import type { Game } from '../game/types'
 import { standings } from '../game/season'
+import { LEAGUES, leagueOf, type LeagueId } from '../game/leagues'
 import { Crest } from './bits'
 
 export function Table({ game }: { game: Game }) {
   const me = game.teams[game.myTeam]
-  const [div, setDiv] = useState<1 | 2>(me.div)
-  const rows = standings(game, div)
+  const [league, setLeague] = useState<LeagueId>(me.league)
+  const [tier, setTier] = useState<1 | 2>(me.tier)
+  const l = leagueOf(league)
+  const rows = standings(game, league, tier)
+  const ids = new Set(rows.map(r => r.team))
   const scorers = game.players
-    .filter(p => p.goals > 0 && game.teams[p.teamId].div === div)
+    .filter(p => p.goals > 0 && ids.has(p.teamId))
     .sort((a, b) => b.goals - a.goals || a.apps - b.apps)
-    .slice(0, 10)
+    .slice(0, 12)
+  const n = l.relegated
 
   return (
     <div className="table-page">
-      <div className="seg" role="tablist">
-        {([1, 2] as const).map(d => (
-          <button key={d} role="tab" aria-selected={div === d} className={div === d ? 'on' : ''} onClick={() => setDiv(d)}>
-            {d === 1 ? 'Prima Divisione' : 'Seconda Divisione'}
-          </button>
+      <div className="seg wrap" role="tablist" aria-label="Campionato">
+        {LEAGUES.map(x => (
+          <button key={x.id} role="tab" aria-selected={league === x.id} className={league === x.id ? 'on' : ''} onClick={() => setLeague(x.id)}>{x.country}</button>
         ))}
+      </div>
+      <div className="seg small tier" role="radiogroup" aria-label="Divisione">
+        <button role="radio" aria-checked={tier === 1} className={tier === 1 ? 'on' : ''} onClick={() => setTier(1)}>{l.name}</button>
+        <button role="radio" aria-checked={tier === 2} className={tier === 2 ? 'on' : ''} onClick={() => setTier(2)}>{l.lower}</button>
       </div>
       <div className="two-col">
         <table className="grid standings">
@@ -29,7 +36,7 @@ export function Table({ game }: { game: Game }) {
           <tbody>
             {rows.map((r, i) => {
               const t = game.teams[r.team]
-              const zone = div === 1 ? (i === 0 ? 'z-champ' : i >= rows.length - 2 ? 'z-down' : '') : (i < 2 ? 'z-up' : '')
+              const zone = tier === 1 ? (i === 0 ? 'z-champ' : i < 4 ? 'z-eu' : i >= rows.length - n ? 'z-down' : '') : (i < n ? 'z-up' : '')
               return (
                 <tr key={r.team} className={`${zone} ${r.team === me.id ? 'mine' : ''}`}>
                   <td className="pos-n">{i + 1}</td>
@@ -54,7 +61,9 @@ export function Table({ game }: { game: Game }) {
             </ol>
           )}
           <p className="legend">
-            {div === 1 ? <><span className="z z-champ" /> Campione <span className="z z-down" /> Retrocede</> : <><span className="z z-up" /> Promossa</>}
+            {tier === 1
+              ? <><span className="z z-champ" /> Campione <span className="z z-eu" /> Zona Champions <span className="z z-down" /> Retrocede</>
+              : <><span className="z z-up" /> Promossa in {l.name}</>}
           </p>
         </aside>
       </div>

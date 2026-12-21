@@ -1,47 +1,66 @@
 import type { Game, Player, Pos, Team } from './types'
-import { int, pick, seeded, shuffle } from './rng'
-import { COLORS, PREFIX, SUFFIX, TOWNS } from './names'
-import { makePlayer, SQUAD_SHAPE } from './players'
-import { makeFixtures } from './season'
+import { int, seeded } from './rng'
+import type { LeagueId } from './leagues'
+import { bestFormation, budgetFor, fansFor, marketValue, wageFor } from './players'
+import { fillSquad, makeFixtures, ROUNDS } from './season'
+import data from '../data/fc27.json'
 
-export const TEAMS_PER_DIV = 12
+interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number][] }
+export const CLUBS = (data as unknown as { clubs: ClubData[] }).clubs
+export const DATA_SOURCE = (data as { source: string }).source
+
+/** EA position -> game role and the Italian abbreviation shown in the squad */
+export const ROLE: Record<string, [Pos, string]> = {
+  GK: ['P', 'POR'], CB: ['D', 'DC'], RB: ['D', 'TD'], LB: ['D', 'TS'],
+  CDM: ['C', 'CDC'], CM: ['C', 'CC'], CAM: ['C', 'COC'], RM: ['C', 'ED'], LM: ['C', 'ES'],
+  RW: ['A', 'AD'], LW: ['A', 'AS'], ST: ['A', 'ATT'],
+}
+
+export const FIRST_SEASON_YEAR = 2026
+
+/** Club strength: average of its best sixteen. */
+export function repOf(skills: number[]): number {
+  const top = [...skills].sort((a, b) => b - a).slice(0, 16)
+  return top.length ? Math.round(top.reduce((s, x) => s + x, 0) / top.length) : 50
+}
 
 export function newGame(seed: number, manager = 'Mister'): Game {
   const rng = seeded(seed)
-  const towns = shuffle(rng, [...TOWNS])
   const teams: Team[] = []
   const players: Player[] = []
   let pid = 1
-  for (let i = 0; i < TEAMS_PER_DIV * 2; i++) {
-    const div = i < TEAMS_PER_DIV ? 1 : 2
-    const town = towns[i]
-    const pre = pick(rng, PREFIX)
-    const suf = pre ? '' : pick(rng, SUFFIX)
-    const name = [pre, town, suf].filter(Boolean).join(' ')
-    // strength spread inside each division
-    const rankInDiv = i % TEAMS_PER_DIV
-    const level = (div === 1 ? 71 : 63) - rankInDiv * 0.8 + (rng() - 0.5) * 4
+  for (const c of CLUBS) {
+    const rep = repOf(c.players.map(p => p[1]))
     const team: Team = {
-      id: i, name, short: town.replace(/[^A-Za-z]/g, '').slice(0, 3).toUpperCase(), div,
-      colors: COLORS[i % COLORS.length],
-      budget: Math.round((div === 1 ? 6000 : 1800) * (1 + (TEAMS_PER_DIV - rankInDiv) / TEAMS_PER_DIV) / 100) * 100,
-      fans: Math.round((div === 1 ? 18000 : 6000) * (0.7 + rng() * 0.8) / 100) * 100,
-      formation: pick(rng, ['4-4-2', '4-3-3', '4-4-2', '3-5-2', '4-5-1'] as const),
+      id: teams.length, name: c.name, short: c.short, league: c.league, tier: c.tier, rep, colors: c.colors,
+      budget: budgetFor(rep), fans: fansFor(rep, c.tier),
+      formation: '4-4-2',
       lineup: [],
     }
     teams.push(team)
-    for (const pos of ['P', 'D', 'C', 'A'] as Pos[]) {
-      for (let k = 0; k < SQUAD_SHAPE[pos]; k++) players.push(makePlayer(rng, pid++, team.id, pos, level))
+    for (const [name, skill, ea, born] of c.players) {
+      const [pos, role] = ROLE[ea] ?? ['C', 'CC']
+      const age = FIRST_SEASON_YEAR - born
+      const value = marketValue(skill, age)
+      players.push({
+        id: pid++, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
+        forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
+      })
     }
   }
   // a few players on the transfer list from day one
-  for (const p of players) if (rng() < 0.12) p.forSale = true
-  const fixtures = makeFixtures(teams, rng)
-  return {
-    version: 1, manager, season: 1, round: 0, rounds: (TEAMS_PER_DIV - 1) * 2,
-    myTeam: -1, teams, players, fixtures, news: [], history: [],
+  for (const p of players) if (rng() < 0.08) p.forSale = true
+  const g: Game = {
+    version: 2, manager, season: FIRST_SEASON_YEAR, round: 0, rounds: ROUNDS,
+    myTeam: -1, teams, players, fixtures: makeFixtures(teams, rng), news: [], history: [],
     finance: { gate: 0, wages: 0, transfers: 0, prizes: 0 }, offers: [], nextPlayerId: pid,
   }
+  // some second-tier squads are short in the ratings database: youngsters fill them up
+  for (const t of teams) {
+    fillSquad(g, t, rng)
+    t.formation = bestFormation(players.filter(p => p.teamId === t.id))
+  }
+  return g
 }
 
 export const randomSeed = () => int(Math.random, 1, 2 ** 31)
