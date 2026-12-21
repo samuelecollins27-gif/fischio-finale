@@ -32,9 +32,9 @@ export function newGame(seed: number, manager = 'Mister'): Game {
   for (const c of CLUBS) {
     const rep = repOf(c.players.map(p => p[1]))
     const team: Team = {
-      id: teams.length, name: c.name, short: c.short, league: c.league, tier: c.tier, rep, colors: c.colors,
+      id: teams.length, ea: c.ea, name: c.name, short: c.short, league: c.league, tier: c.tier, rep, colors: c.colors,
       budget: budgetFor(rep), fans: fansFor(rep, c.tier),
-      formation: '4-4-2',
+      formation: '4-4-2', mentality: 'equilibrata', morale: 60,
       lineup: [],
     }
     teams.push(team)
@@ -45,15 +45,17 @@ export function newGame(seed: number, manager = 'Mister'): Game {
       players.push({
         id: pid++, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
         forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
+        assists: 0, fitness: 100, rSum: 0, rN: 0, last: [],
       })
     }
   }
   // a few players on the transfer list from day one
   for (const p of players) if (rng() < 0.08) p.forSale = true
   const g: Game = {
-    version: 2, manager, season: FIRST_SEASON_YEAR, round: 0, rounds: ROUNDS,
+    version: 3, id: `c${seed.toString(36)}${Date.now().toString(36)}`, created: Date.now(), manager, season: FIRST_SEASON_YEAR, round: 0, rounds: ROUNDS,
     myTeam: -1, teams, players, fixtures: makeFixtures(teams, rng), news: [], history: [],
     finance: { gate: 0, wages: 0, transfers: 0, prizes: 0 }, offers: [], nextPlayerId: pid,
+    objective: { label: '', target: 99 }, board: 60, lastReport: null,
   }
   // some second-tier squads are short in the ratings database: youngsters fill them up
   for (const t of teams) {

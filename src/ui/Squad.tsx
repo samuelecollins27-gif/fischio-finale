@@ -1,83 +1,98 @@
 import { useState } from 'react'
-import type { Game, Pos } from '../game/types'
-import type { Update } from '../App'
-import { money, quickSell, squadOf } from '../game/market'
-import { available, currentLineup, FORMATIONS, roundMoney, shape } from '../game/players'
-import { PosTag, Skill, Status } from './bits'
+import type { Game, Player, Pos } from '../game/types'
+import type { Nav } from '../App'
+import { money, squadOf } from '../game/market'
+import { currentLineup, MAX_SQUAD } from '../game/players'
+import { avgRating } from './format'
+import { Fit, FormDots, Ovr, PosTag, Status, Voto } from './bits'
 
 const ORDER: Record<Pos, number> = { P: 0, D: 1, C: 2, A: 3 }
+type Sort = 'role' | 'skill' | 'age' | 'fit' | 'avg' | 'goals' | 'value'
+const SORTS: Record<Sort, (a: Player, b: Player) => number> = {
+  role: (a, b) => ORDER[a.pos] - ORDER[b.pos] || b.skill - a.skill,
+  skill: (a, b) => b.skill - a.skill,
+  age: (a, b) => a.age - b.age,
+  fit: (a, b) => a.fitness - b.fitness,
+  avg: (a, b) => (avgRating(b) ?? 0) - (avgRating(a) ?? 0),
+  goals: (a, b) => b.goals - a.goals || b.assists - a.assists,
+  value: (a, b) => b.value - a.value,
+}
 
-export function Squad({ game, update }: { game: Game; update: Update }) {
+export function Squad({ game, nav }: { game: Game; nav: Nav }) {
   const me = game.teams[game.myTeam]
-  const squad = squadOf(game, me.id).sort((a, b) => ORDER[a.pos] - ORDER[b.pos] || b.skill - a.skill)
-  const lineup = new Set(currentLineup(me, squad))
-  const [msg, setMsg] = useState<string | null>(null)
-  const need = shape(me.formation)
-  const count = (pos: Pos) => squad.filter(p => lineup.has(p.id) && p.pos === pos).length
-  const wages = squad.reduce((s, p) => s + p.salary, 0)
-  const custom = me.lineup.length > 0
+  const [sort, setSort] = useState<Sort>('role')
+  const [pos, setPos] = useState<Pos | ''>('')
+  const all = squadOf(game, me.id)
+  const xi = new Set(currentLineup(me, all))
+  const squad = all.filter(p => !pos || p.pos === pos).sort(SORTS[sort])
+  const wages = all.reduce((s, p) => s + p.salary, 0)
+  const value = all.reduce((s, p) => s + p.value, 0)
+  const avgAge = all.reduce((s, p) => s + p.age, 0) / all.length
 
-  const toggle = (id: number) => update(g => {
-    const t = g.teams[g.myTeam]
-    const cur = currentLineup(t, squadOf(g, t.id))
-    t.lineup = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]
-  })
+  const th = (k: Sort, label: string, cls = '') => (
+    <th className={cls} aria-sort={sort === k ? 'descending' : undefined}>
+      <button className={`th-sort ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)}>{label}</button>
+    </th>
+  )
 
   return (
     <div className="squad">
-      <div className="squad-bar">
-        <div className="formations" role="radiogroup" aria-label="Modulo">
-          {FORMATIONS.map(f => (
-            <button key={f} role="radio" aria-checked={me.formation === f} className={me.formation === f ? 'on' : ''}
-              onClick={() => update(g => { g.teams[g.myTeam].formation = f; g.teams[g.myTeam].lineup = [] })}>{f}</button>
-          ))}
-        </div>
-        <div className="xi-count">
-          {(['P', 'D', 'C', 'A'] as Pos[]).map(pos => (
-            <span key={pos} className={count(pos) === need[pos] ? '' : 'off'}><PosTag pos={pos} /> {count(pos)}/{need[pos]}</span>
-          ))}
-          {custom && <button className="btn-ghost small" onClick={() => update(g => { g.teams[g.myTeam].lineup = [] })}>Formazione automatica</button>}
-        </div>
+      <div className="kpis">
+        <div><span>Giocatori</span><b>{all.length}<small>/{MAX_SQUAD}</small></b></div>
+        <div><span>Età media</span><b>{avgAge.toFixed(1)}</b></div>
+        <div><span>Valore rosa</span><b>{money(value)}</b></div>
+        <div><span>Ingaggi a turno</span><b>{money(wages)}</b></div>
       </div>
-      {custom && lineup.size !== 11 && <p className="warn">Hai {lineup.size} titolari: ne servono 11, altrimenti in partita scende la formazione automatica.</p>}
-      <p className="hint">Tocca un giocatore per metterlo dentro o fuori dagli undici. Ingaggi: {money(wages)} a settimana.</p>
-      {msg && <p className="toast" role="status">{msg}</p>}
-
-      <table className="grid">
-        <thead>
-          <tr>
-            <th aria-label="Titolare" /><th>Ruolo</th><th className="l">Giocatore</th><th>Età</th><th>Valore tecnico</th>
-            <th className="hide-s">Gol</th><th className="hide-s">Pres.</th><th className="hide-s">Prezzo</th><th className="hide-s">Ingaggio</th><th className="l">Mercato</th>
-          </tr>
-        </thead>
-        <tbody>
-          {squad.map(p => (
-            <tr key={p.id} className={lineup.has(p.id) ? 'xi' : available(p) ? '' : 'out'}>
-              <td>
-                <button className="xi-toggle" aria-pressed={lineup.has(p.id)} disabled={!available(p)} onClick={() => toggle(p.id)}
-                  aria-label={lineup.has(p.id) ? `Togli ${p.name} dai titolari` : `Metti ${p.name} titolare`} />
-              </td>
-              <td><PosTag pos={p.pos} role={p.role} /></td>
-              <td className="l name">{p.name} <Status p={p} /></td>
-              <td>{p.age}</td>
-              <td><Skill value={p.skill} /></td>
-              <td className="hide-s">{p.goals || ''}</td>
-              <td className="hide-s">{p.apps || ''}</td>
-              <td className="hide-s num">{money(p.value)}</td>
-              <td className="hide-s num">{money(p.salary)}</td>
-              <td className="l actions">
-                <button className={`btn-tag ${p.forSale ? 'on' : ''}`} aria-pressed={p.forSale}
-                  onClick={() => update(g => { const x = g.players.find(y => y.id === p.id)!; x.forSale = !x.forSale })}>
-                  {p.forSale ? 'In vendita' : <><span className="hide-s">Metti in vendita</span><span className="show-s">Vendi</span></>}
-                </button>
-                <button className="btn-tag" onClick={() => {
-                  setMsg(update(g => quickSell(g, p.id, Math.random)).msg)
-                }}><span className="hide-s">Cedi ora a </span><span className="show-s">Cedi </span>{money(roundMoney(p.value * 0.7))}</button>
-              </td>
+      <div className="chips" role="radiogroup" aria-label="Reparto">
+        {(['', 'P', 'D', 'C', 'A'] as const).map(r => (
+          <button key={r || 'all'} role="radio" aria-checked={pos === r} className={pos === r ? 'on' : ''} onClick={() => setPos(r)}>
+            {r === '' ? 'Tutti' : r === 'P' ? 'Portieri' : r === 'D' ? 'Difensori' : r === 'C' ? 'Centrocampisti' : 'Attaccanti'}
+          </button>
+        ))}
+      </div>
+      <div className="table-wrap">
+        <table className="grid squad-table">
+          <thead>
+            <tr>
+              {th('role', 'Ruolo')}
+              <th className="l">Giocatore</th>
+              {th('age', 'Età', 'hide-s')}
+              {th('skill', 'Val.')}
+              {th('fit', 'Cond.')}
+              <th className="hide-m l">Forma</th>
+              <th className="hide-s">Pres.</th>
+              {th('goals', 'Gol', 'hide-s')}
+              <th className="hide-s">Ass.</th>
+              {th('avg', 'Media')}
+              {th('value', 'Valore', 'hide-m')}
+              <th className="hide-m">Ingaggio</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {squad.map(p => (
+              <tr key={p.id} className={`row-click ${xi.has(p.id) ? 'xi' : ''}`} onClick={() => nav.player(p.id)}>
+                <td><PosTag pos={p.pos} role={p.role} /></td>
+                <td className="l name">
+                  <button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button>
+                  {xi.has(p.id) && <span className="xi-dot" title="Titolare" />}
+                  <Status p={p} />
+                </td>
+                <td className="hide-s">{p.age}</td>
+                <td><Ovr value={p.skill} /></td>
+                <td><Fit value={p.fitness} /></td>
+                <td className="hide-m l"><FormDots p={p} /></td>
+                <td className="hide-s">{p.apps || '–'}</td>
+                <td className="hide-s">{p.goals || '–'}</td>
+                <td className="hide-s">{p.assists || '–'}</td>
+                <td><Voto value={avgRating(p) === null ? null : Math.round(avgRating(p)! * 10) / 10} /></td>
+                <td className="hide-m num">{money(p.value)}</td>
+                <td className="hide-m num">{money(p.salary)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="hint">Tocca un giocatore per la sua scheda. Il pallino verde indica i titolari della prossima partita.</p>
     </div>
   )
 }

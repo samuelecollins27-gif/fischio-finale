@@ -86,7 +86,7 @@ for (const [tid, name, ovr, pos, yy] of raw.rows) {
   const c = byEa.get(Number(tid))
   if (!c) continue
   const y = Number(yy)
-  const born = Number.isFinite(y) ? (y > 40 ? 1900 + y : 2000 + y) : 2000
+  const born = !Number.isFinite(y) ? 2000 : y > 1900 ? y : y > 40 ? 1900 + y : 2000 + y
   c.players.push([name, ovr, pos, born])
 }
 for (const c of clubs) c.players.sort((a, b) => b[1] - a[1])

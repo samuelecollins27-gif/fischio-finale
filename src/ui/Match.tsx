@@ -1,0 +1,285 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Game, Mentality } from '../game/types'
+import type { Nav } from '../App'
+import { possession, setMentality, stepMinute, substitute, surname, type MatchState } from '../game/engine'
+import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
+import { Bar, Crest, Fit, Ovr, PosTag, Voto } from './bits'
+import { Icon } from './icons'
+import { EV_ICON } from './format'
+
+type Phase = 'pre' | 'run' | 'pause' | 'half' | 'end'
+const SPEEDS = [['Lenta', 650], ['Normale', 260], ['Veloce', 60]] as const
+
+
+export function Momentum({ values, events, minutes = 95 }: { values: number[]; events: { min: number; side: 0 | 1; kind: string }[]; minutes?: number }) {
+  const w = Math.max(minutes, values.length)
+  return (
+    <svg className="momentum" viewBox={`0 0 ${w} 44`} preserveAspectRatio="none" role="img" aria-label="Andamento della partita: sopra la squadra di casa, sotto gli ospiti">
+      <line x1="0" x2={w} y1="22" y2="22" className="m-axis" />
+      <line x1="45" x2="45" y1="2" y2="42" className="m-half" />
+      {values.map((v, i) => (
+        <rect key={i} x={i + 0.1} width="0.8" y={v >= 0 ? 22 - v * 19 : 22} height={Math.max(0.4, Math.abs(v) * 19)} className={v >= 0 ? 'm-h' : 'm-a'} />
+      ))}
+      {events.filter(e => e.kind === 'goal').map((e, i) => (
+        <circle key={i} cx={Math.min(w - 1, e.min - 0.5)} cy={e.side === 0 ? 3 : 41} r="1.6" className={e.side === 0 ? 'm-gh' : 'm-ga'} />
+      ))}
+    </svg>
+  )
+}
+
+export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn: (g: Game) => void) => void }) {
+  const players = useMemo(() => lookup(game), [game])
+  // the round's matches are mutable simulation state; `tick` re-renders after each minute
+  const [ms] = useState(() => startRound(game))
+  const [, setTick] = useState(0)
+  const [phase, setPhase] = useState<Phase>('pre')
+  const [speed, setSpeed] = useState(1)
+  const [assistant, setAssistant] = useState(true)
+  const [outPick, setOutPick] = useState<number | null>(null)
+  const [tab, setTab] = useState<'feed' | 'stats' | 'xi'>('feed')
+  const [flash, setFlash] = useState(0)
+
+  const mine = ms.find(m => m.sides.some(s => s.teamId === game.myTeam))!
+  const s: 0 | 1 = mine.sides[0].teamId === game.myTeam ? 0 : 1
+  const meT = game.teams[game.myTeam]
+  const others = ms.filter(m => m !== mine)
+  const inDiv = (m: MatchState, d: { league: string; tier: number }) => { const f = game.fixtures[m.fixture]; return f.league === d.league && f.tier === d.tier }
+  const sameDiv = others.filter(m => inDiv(m, meT))
+  const otherDivs = DIVISIONS.filter(d => !(d.league === meT.league && d.tier === meT.tier))
+    .map(d => ({ d, list: others.filter(m => inDiv(m, d)) })).filter(x => x.list.length)
+
+  useEffect(() => {
+    if (phase !== 'run') return
+    const id = setInterval(() => {
+      let goal = false
+      for (const m of ms) {
+        const ev = stepMinute(m, Math.random, players, m === mine ? assistant : true)
+        if (m === mine && ev.some(e => e.kind === 'goal')) goal = true
+      }
+      if (goal) setFlash(f => f + 1)
+      setTick(t => t + 1)
+      if (ms.every(m => m.done)) setPhase('end')
+      else if (mine.minute === 45) setPhase('half')
+    }, SPEEDS[speed][1])
+    return () => clearInterval(id)
+  }, [phase, speed, players, mine, ms, assistant])
+
+  const skipToEnd = () => {
+    for (const m of ms) while (!m.done) stepMinute(m, Math.random, players, true)
+    setTick(t => t + 1)
+    setPhase('end')
+  }
+
+  const side = mine.sides[s]
+  const live = phase !== 'end'
+  const pickOut = (id: number) => {
+    if (!live || side.subsLeft <= 0) return
+    if (phase === 'run') setPhase('pause')
+    setOutPick(outPick === id ? null : id)
+  }
+  const doSub = (inId: number) => {
+    if (outPick === null) return
+    substitute(mine, s, outPick, inId, players)
+    setOutPick(null)
+    setTick(t => t + 1)
+  }
+  const mentality = (m: Mentality) => { setMentality(mine, s, m); setTick(t => t + 1) }
+
+  const [h, a] = mine.sides.map(x => game.teams[x.teamId])
+  const clock = phase === 'pre' ? '00' : mine.minute > 90 ? `90+${mine.minute - 90}` : String(mine.minute).padStart(2, '0')
+  const [ph, pa] = possession(mine)
+  const st = [mine.sides[0].stats, mine.sides[1].stats]
+  const live6 = (sd: 0 | 1, id: number) => Math.max(3.5, Math.min(10, Math.round((mine.sides[sd].rt[id] ?? 6) * 2) / 2))
+  const scorers = (sd: 0 | 1) => mine.events.filter(e => e.kind === 'goal' && e.side === sd).map(e => `${surname(players.get(e.player)!)} ${e.min}'`).join(', ')
+
+  return (
+    <div className="match">
+      <section className="scoreboard" aria-live="polite">
+        <div className="sb-team">
+          <Crest team={h} size={64} />
+          <b>{h.name}</b>
+          <small>{scorers(0)}</small>
+        </div>
+        <div className="sb-mid">
+          <div className="led-board big" key={flash}>
+            <span className="led-txt">{mine.sides[0].goals}</span><span className="led-sep">-</span><span className="led-txt">{mine.sides[1].goals}</span>
+          </div>
+          <div className="sb-clock"><span className="led-board clock"><span className="led-txt">{clock}'</span></span>
+            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : 'In corso'}</span>
+          </div>
+        </div>
+        <div className="sb-team">
+          <Crest team={a} size={64} />
+          <b>{a.name}</b>
+          <small>{scorers(1)}</small>
+        </div>
+        {phase !== 'pre' && <Momentum values={mine.momentum} events={mine.events} />}
+      </section>
+
+      <div className="match-controls">
+        {phase === 'pre' && <button className="btn-primary big" onClick={() => setPhase('run')}><Icon name="whistle" /> Calcio d'inizio</button>}
+        {phase === 'run' && <button className="btn-quiet" onClick={() => setPhase('pause')}><Icon name="pause" /> Pausa</button>}
+        {(phase === 'pause' || phase === 'half') && <button className="btn-primary" onClick={() => { setOutPick(null); setPhase('run') }}><Icon name="play" /> {phase === 'half' ? 'Secondo tempo' : 'Riprendi'}</button>}
+        {phase === 'end' && <button className="btn-primary big" onClick={() => onDone(g => finishRound(g, ms, Math.random))}>Pagelle e risultati <Icon name="arrow" /></button>}
+        {live && (
+          <>
+            <div className="seg" role="radiogroup" aria-label="Velocità">
+              {SPEEDS.map(([label], i) => (
+                <button key={label} role="radio" aria-checked={speed === i} className={speed === i ? 'on' : ''} onClick={() => setSpeed(i)}>{label}</button>
+              ))}
+            </div>
+            <button className="btn-quiet" onClick={skipToEnd}><Icon name="ffwd" /> Vai al risultato</button>
+            <label className="check"><input type="checkbox" checked={assistant} onChange={e => setAssistant(e.target.checked)} /> Il vice gestisce cambi e infortuni</label>
+          </>
+        )}
+        {phase === 'pre' && <button className="btn-quiet" onClick={() => nav.go('tactics')}><Icon name="tactics" /> Cambia formazione</button>}
+      </div>
+
+      {phase === 'pre' ? (
+        <PreMatch game={game} m={mine} players={players} />
+      ) : (
+        <div className="match-grid">
+          <section className="card match-main">
+            <div className="seg full" role="tablist" aria-label="Dettagli">
+              <button role="tab" aria-selected={tab === 'feed'} className={tab === 'feed' ? 'on' : ''} onClick={() => setTab('feed')}>Cronaca</button>
+              <button role="tab" aria-selected={tab === 'stats'} className={tab === 'stats' ? 'on' : ''} onClick={() => setTab('stats')}>Statistiche</button>
+              <button role="tab" aria-selected={tab === 'xi'} className={tab === 'xi' ? 'on' : ''} onClick={() => setTab('xi')}>Voti live</button>
+            </div>
+            {tab === 'feed' && (
+              mine.events.length === 0 ? <p className="empty">Ancora niente da segnalare.</p> : (
+                <ol className="feed">
+                  {[...mine.events].reverse().map((e, i) => (
+                    <li key={mine.events.length - i} className={`ev ev-${e.kind} ${e.side === 0 ? 'home' : 'away'}`}>
+                      <span className="ev-min">{e.min}'</span>
+                      <span className="ev-ico" aria-hidden="true">{EV_ICON[e.kind]}</span>
+                      <span className="ev-txt">{e.text}{e.kind !== 'half' && <small> {game.teams[mine.sides[e.side].teamId].short}</small>}</span>
+                    </li>
+                  ))}
+                </ol>
+              )
+            )}
+            {tab === 'stats' && (
+              <dl className="mstats">
+                <div><dt>Possesso</dt><dd><Bar a={ph} b={pa} fmt={n => `${n}%`} /></dd></div>
+                <div><dt>Tiri</dt><dd><Bar a={st[0].shots} b={st[1].shots} /></dd></div>
+                <div><dt>Tiri in porta</dt><dd><Bar a={st[0].onTarget} b={st[1].onTarget} /></dd></div>
+                <div><dt>Gol attesi (xG)</dt><dd><Bar a={Math.round(st[0].xg * 100) / 100} b={Math.round(st[1].xg * 100) / 100} fmt={n => n.toLocaleString('it-IT', { minimumFractionDigits: 2 })} /></dd></div>
+                <div><dt>Calci d'angolo</dt><dd><Bar a={st[0].corners} b={st[1].corners} /></dd></div>
+                <div><dt>Falli</dt><dd><Bar a={st[0].fouls} b={st[1].fouls} /></dd></div>
+                <div><dt>Ammonizioni</dt><dd><Bar a={st[0].yellows} b={st[1].yellows} /></dd></div>
+                <div><dt>Espulsioni</dt><dd><Bar a={st[0].reds} b={st[1].reds} /></dd></div>
+              </dl>
+            )}
+            {tab === 'xi' && (
+              <div className="live-ratings">
+                {([0, 1] as const).map(sd => (
+                  <ul key={sd}>
+                    <li className="lr-head"><Crest team={game.teams[mine.sides[sd].teamId]} size={20} /> {game.teams[mine.sides[sd].teamId].short}</li>
+                    {mine.sides[sd].played.map(id => {
+                      const p = players.get(id)!
+                      const gone = !mine.sides[sd].onPitch.includes(id)
+                      return <li key={id} className={gone ? 'gone' : ''}><PosTag pos={p.pos} role={p.role} /><span>{surname(p)}</span><Voto value={live6(sd, id)} /></li>
+                    })}
+                  </ul>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="card bench-live">
+            <header className="card-head"><h2>La tua squadra</h2><span className="pill">{side.subsLeft} cambi</span></header>
+            <div className="seg full" role="radiogroup" aria-label="Atteggiamento">
+              {(['difensiva', 'equilibrata', 'offensiva'] as Mentality[]).map(m => (
+                <button key={m} role="radio" aria-checked={side.mentality === m} className={side.mentality === m ? 'on' : ''} disabled={!live} onClick={() => mentality(m)}>
+                  {m === 'difensiva' ? 'Difesa' : m === 'equilibrata' ? 'Equilibrio' : 'Attacco'}
+                </button>
+              ))}
+            </div>
+            <p className="hint">{!live ? 'Partita finita.' : side.subsLeft === 0 ? 'Hai finito i cambi.' : outPick === null ? 'Tocca chi esce: la partita si ferma per il cambio.' : 'Ora scegli chi entra.'}</p>
+            <ul className="plist live-xi">
+              {side.onPitch.map(id => {
+                const p = players.get(id)!
+                return (
+                  <li key={id}>
+                    <button disabled={!live || side.subsLeft === 0} aria-pressed={outPick === id} onClick={() => pickOut(id)}>
+                      <PosTag pos={p.pos} role={p.role} />
+                      <span className="nm">{surname(p)}{side.booked.includes(id) && <i className="card-y" aria-label="ammonito" />}{side.injuredNow.includes(id) && <i className="inj" aria-label="infortunato">+</i>}</span>
+                      <Fit value={Math.round(side.cond[id] ?? p.fitness)} />
+                      <Voto value={live6(s, id)} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <h3>Panchina</h3>
+            <ul className="plist bench">
+              {side.bench.map(id => {
+                const p = players.get(id)!
+                return (
+                  <li key={id}>
+                    <button disabled={!live || outPick === null} onClick={() => doSub(id)}>
+                      <PosTag pos={p.pos} role={p.role} /><span className="nm">{surname(p)}</span><Ovr value={p.skill} />
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+
+          <section className="card scores-card">
+            <h2>{divName(meT)}</h2>
+            <Scores list={sameDiv} game={game} />
+            {otherDivs.map(({ d, list }) => (
+              <details key={divKey(d)}>
+                <summary>{divName(d)}</summary>
+                <Scores list={list} game={game} />
+              </details>
+            ))}
+          </section>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PreMatch({ game, m, players }: { game: Game; m: MatchState; players: ReturnType<typeof lookup> }) {
+  const [h, a] = m.sides.map(x => game.teams[x.teamId])
+  return (
+    <div className="prematch">
+      <section className="card">
+        <h2>Confronto</h2>
+        <dl className="mstats">
+          <div><dt>Forza</dt><dd><Bar a={strength(game, h.id)} b={strength(game, a.id)} /></dd></div>
+          <div><dt>Morale</dt><dd><Bar a={h.morale} b={a.morale} /></dd></div>
+          <div><dt>Condizione media</dt><dd><Bar a={Math.round(m.sides[0].onPitch.reduce((s, id) => s + players.get(id)!.fitness, 0) / 11)} b={Math.round(m.sides[1].onPitch.reduce((s, id) => s + players.get(id)!.fitness, 0) / 11)} fmt={n => `${n}%`} /></dd></div>
+        </dl>
+      </section>
+      {m.sides.map((sd, i) => (
+        <section key={i} className="card">
+          <header className="card-head"><h2><Crest team={game.teams[sd.teamId]} size={22} /> {game.teams[sd.teamId].name}</h2><span className="pill">{game.teams[sd.teamId].formation}</span></header>
+          <ul className="plist">
+            {sd.onPitch.map(id => { const p = players.get(id)!; return <li key={id}><span className="row"><PosTag pos={p.pos} role={p.role} /><span className="nm">{p.name}</span><Fit value={p.fitness} /><Ovr value={p.skill} /></span></li> })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function Scores({ list, game }: { list: MatchState[]; game: Game }) {
+  return (
+    <ul className="scores">
+      {list.map(m => {
+        const last = m.events.findLast(e => e.kind === 'goal')
+        const fresh = last && m.minute - last.min <= 2 && !m.done
+        return (
+          <li key={m.fixture} className={fresh ? 'fresh' : ''}>
+            <span className="sc-t r">{game.teams[m.sides[0].teamId].name}</span>
+            <span className="sc-n">{m.sides[0].goals} – {m.sides[1].goals}</span>
+            <span className="sc-t">{game.teams[m.sides[1].teamId].name}</span>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}

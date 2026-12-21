@@ -1,8 +1,15 @@
+import { useState } from 'react'
 import type { Player, Pos, Team } from '../game/types'
+import { formOf } from '../game/engine'
+import { POS_NAME, voto } from './format'
 
-const POS_NAME: Record<Pos, string> = { P: 'Portiere', D: 'Difensore', C: 'Centrocampista', A: 'Attaccante' }
 
+/** The club's real crest, with a drawn shield in club colours if the image is missing. */
 export function Crest({ team, size = 22 }: { team: Team; size?: number }) {
+  const [broken, setBroken] = useState(false)
+  if (!broken && team.ea) {
+    return <img className="crest" src={`./crests/${team.ea}.webp`} width={size} height={size} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} />
+  }
   const [a, b] = team.colors
   return (
     <svg className="crest" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
@@ -13,22 +20,57 @@ export function Crest({ team, size = 22 }: { team: Team; size?: number }) {
 }
 
 export function PosTag({ pos, role }: { pos: Pos; role?: string }) {
-  return <span className={`pos pos-${pos} ${role ? 'wide' : ''}`} title={POS_NAME[pos]}>{role ?? pos}</span>
+  return <span className={`pos pos-${pos}`} title={POS_NAME[pos]}>{role ?? pos}</span>
 }
 
-export function Skill({ value }: { value: number }) {
+/** Overall in a coloured badge: the colour tells the band at a glance. */
+export function Ovr({ value, big }: { value: number; big?: boolean }) {
+  const band = value >= 85 ? 'a' : value >= 78 ? 'b' : value >= 70 ? 'c' : value >= 62 ? 'd' : 'e'
+  return <span className={`ovr ovr-${band} ${big ? 'big' : ''}`} title={`Valutazione ${value}`}>{value}</span>
+}
+
+export function Fit({ value, wide }: { value: number; wide?: boolean }) {
+  const tone = value >= 90 ? 'ok' : value >= 78 ? 'mid' : 'low'
   return (
-    <span className="skill" title={`Valore tecnico ${value}`}>
-      <span className="skill-n">{value}</span>
-      <span className="skill-bar"><span style={{ width: `${value}%` }} /></span>
+    <span className={`fit fit-${tone} ${wide ? 'wide' : ''}`} title={`Condizione ${value}%`}>
+      <span className="fit-bar"><span style={{ width: `${value}%` }} /></span>
+      {wide && <span className="fit-n">{value}%</span>}
     </span>
   )
 }
 
+
+export function Voto({ value }: { value: number | null }) {
+  if (value === null) return <span className="voto none">–</span>
+  const tone = value >= 7 ? 'hi' : value >= 6 ? 'ok' : value >= 5.5 ? 'mid' : 'lo'
+  return <span className={`voto v-${tone}`}>{voto(value)}</span>
+}
+
+
+export function FormDots({ p }: { p: Player }) {
+  if (!p.last.length) return <span className="hint-s">nessuna partita</span>
+  return <span className="form-dots" title={`Forma: media ${formOf(p).toFixed(1)} nelle ultime ${p.last.length}`}>{p.last.map((r, i) => <Voto key={i} value={r} />)}</span>
+}
+
+export function Results({ list }: { list: ('V' | 'N' | 'P')[] }) {
+  return <span className="results">{list.map((r, i) => <span key={i} className={`res res-${r}`} title={r === 'V' ? 'Vittoria' : r === 'N' ? 'Pareggio' : 'Sconfitta'}>{r}</span>)}</span>
+}
+
 export function Status({ p }: { p: Player }) {
-  if (p.injured) return <span className="st st-inj" title={`Infortunato, ${p.injured} giornate`}>Inf. {p.injured}</span>
-  if (p.suspended) return <span className="st st-sus" title={`Squalificato, ${p.suspended} giornate`}>Squal. {p.suspended}</span>
+  if (p.injured) return <span className="st st-inj" title={`Infortunato, ${p.injured} giornate`}>Infortunato {p.injured}g</span>
+  if (p.suspended) return <span className="st st-sus" title={`Squalificato, ${p.suspended} giornate`}>Squalificato</span>
   if (p.yellows === 4) return <span className="st st-warn" title="Diffidato: al prossimo giallo salta una giornata">Diffidato</span>
+  if (p.forSale) return <span className="st st-sale">In vendita</span>
   return null
 }
 
+export function Bar({ a, b, fmt = String }: { a: number; b: number; fmt?: (n: number) => string }) {
+  const t = a + b || 1
+  return (
+    <span className="cmp">
+      <span className="cmp-n">{fmt(a)}</span>
+      <span className="cmp-bar"><span className="cmp-a" style={{ width: `${(a / t) * 100}%` }} /><span className="cmp-b" style={{ width: `${(b / t) * 100}%` }} /></span>
+      <span className="cmp-n r">{fmt(b)}</span>
+    </span>
+  )
+}

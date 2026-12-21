@@ -25,11 +25,22 @@ export interface Player {
   /** yellow cards since last ban */
   yellows: number
   goals: number
+  assists: number
   apps: number
+  /** 0–100, drains in matches and recovers during the week */
+  fitness: number
+  /** season match ratings: sum and count, and the last five (newest last) */
+  rSum: number
+  rN: number
+  last: number[]
 }
+
+export type Mentality = 'difensiva' | 'equilibrata' | 'offensiva'
 
 export interface Team {
   id: number
+  /** EA SPORTS FC team id, names the crest in public/crests */
+  ea: number
   name: string
   short: string
   league: LeagueId
@@ -43,6 +54,9 @@ export interface Team {
   /** average home crowd */
   fans: number
   formation: Formation
+  mentality: Mentality
+  /** 0–100, moves with results, worth a few percent on the pitch */
+  morale: number
   /** 11 player ids when the manager picked them; empty means automatic */
   lineup: number[]
 }
@@ -76,8 +90,44 @@ export interface Finance {
   prizes: number
 }
 
+export type NewsKind = 'club' | 'medico' | 'mercato' | 'lega' | 'staff'
+
+export interface NewsItem { season: number; round: number; text: string; kind?: NewsKind }
+
+/** What the board expects this season: finish at `target` or better. */
+export interface Objective { label: string; target: number }
+
+export interface SideStats {
+  poss: number
+  shots: number
+  onTarget: number
+  xg: number
+  corners: number
+  fouls: number
+  yellows: number
+  reds: number
+}
+
+/** My last match, kept for the post-match report. */
+export interface MatchReport {
+  season: number
+  round: number
+  home: number
+  away: number
+  hg: number
+  ag: number
+  events: { min: number; side: 0 | 1; kind: string; player: number; other?: number; text: string }[]
+  stats: [SideStats, SideStats]
+  /** player id, rating, side */
+  ratings: [number, number, 0 | 1][]
+  momentum: number[]
+}
+
 export interface Game {
-  version: 2
+  version: 3
+  /** career id */
+  id: string
+  created: number
   manager: string
   season: number
   /** next round to play, 0-based */
@@ -87,9 +137,13 @@ export interface Game {
   teams: Team[]
   players: Player[]
   fixtures: Fixture[]
-  news: { season: number; round: number; text: string }[]
+  news: NewsItem[]
   history: SeasonRecord[]
   finance: Finance
   offers: { playerId: number; teamId: number; amount: number }[]
   nextPlayerId: number
+  objective: Objective
+  /** board confidence 0–100 */
+  board: number
+  lastReport: MatchReport | null
 }

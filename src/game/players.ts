@@ -12,7 +12,7 @@ export function marketValue(skill: number, age: number): number {
 
 /** Weekly wage in k€. */
 export const wageFor = (value: number) => Math.max(1, Math.round(value * WAGE_RATE))
-export const WAGE_RATE = 0.003
+export const WAGE_RATE = 0.0055
 
 export function roundMoney(k: number): number {
   if (k < 100) return Math.max(5, Math.round(k / 5) * 5)
@@ -32,6 +32,7 @@ export function makePlayer(rng: Rng, id: number, team: Team, pos: Pos, level: nu
   return {
     id, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, teamId: team.id,
     value, salary: wageFor(value), forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
+    assists: 0, fitness: 100, rSum: 0, rN: 0, last: [],
   }
 }
 
@@ -50,10 +51,13 @@ export function shape(f: Formation): Record<Pos, number> {
 
 export const available = (p: Player) => p.injured === 0 && p.suspended === 0
 
+/** Selection score: skill, with tired players rested (below 85% condition they lose ground fast). */
+export const pickScore = (p: Player) => p.skill * (p.fitness >= 85 ? 1 : Math.pow(p.fitness / 85, 2))
+
 /** Best eleven for a formation; fills a hole with the best player left from another role. */
 export function autoLineup(squad: Player[], f: Formation): number[] {
   const need = shape(f)
-  const pool = squad.filter(available).sort((a, b) => b.skill - a.skill)
+  const pool = squad.filter(available).sort((a, b) => pickScore(b) - pickScore(a))
   const chosen: Player[] = []
   for (const pos of ['P', 'D', 'C', 'A'] as Pos[]) {
     chosen.push(...pool.filter(p => p.pos === pos).slice(0, need[pos]))
@@ -85,7 +89,12 @@ export function bestFormation(squad: Player[]): Formation {
 }
 
 export function teamRating(squad: Player[], f: Formation): number {
-  const ids = new Set(autoLineup(squad, f))
+  const need = shape(f)
+  const pool = squad.filter(available).sort((a, b) => b.skill - a.skill)
+  const chosen: Player[] = []
+  for (const pos of ['P', 'D', 'C', 'A'] as Pos[]) chosen.push(...pool.filter(p => p.pos === pos).slice(0, need[pos]))
+  for (const p of pool) { if (chosen.length >= 11) break; if (!chosen.includes(p)) chosen.push(p) }
+  const ids = new Set(chosen.map(p => p.id))
   const xi = squad.filter(p => ids.has(p.id))
   return xi.length ? Math.round(xi.reduce((s, p) => s + p.skill, 0) / xi.length) : 0
 }

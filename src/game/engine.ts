@@ -1,25 +1,28 @@
-import type { Player, Pos, Team } from './types'
+import type { Mentality, Player, Pos, SideStats, Team } from './types'
 import { pick, weighted, type Rng } from './rng'
 import { available, currentLineup } from './players'
 
 export const MAX_SUBS = 5
-/** chance of an attack ending in a shot, per minute */
-export const CHANCE_PER_MIN = 0.12
+/** chance per minute that the side in possession works a shot */
+export const ATTACK_PER_MIN = 0.265
 
-export type EventKind = 'goal' | 'save' | 'miss' | 'yellow' | 'red' | 'injury' | 'sub'
+export type EventKind = 'goal' | 'save' | 'miss' | 'yellow' | 'red' | 'injury' | 'sub' | 'half' | 'tactic'
 
 export interface MatchEvent {
   min: number
   side: 0 | 1
   kind: EventKind
   player: number
-  /** sub: player coming on */
+  /** sub: player coming on; goal: assist */
   other?: number
   text: string
 }
 
 export interface Side {
   teamId: number
+  /** the manager's side: no automatic changes except forced ones (unless the assistant is on) */
+  human: boolean
+  mentality: Mentality
   onPitch: number[]
   bench: number[]
   /** everyone who took the field (for appearances) */
@@ -29,7 +32,14 @@ export interface Side {
   injuredNow: number[]
   subsLeft: number
   goals: number
-  shots: number
+  stats: SideStats
+  /** live condition of each player who took part, 0–100 */
+  cond: Record<number, number>
+  /** running match rating */
+  rt: Record<number, number>
+  /** minute each player came on and went off */
+  on: Record<number, number>
+  off: Record<number, number>
 }
 
 export interface MatchState {
@@ -39,55 +49,90 @@ export interface MatchState {
   stoppage: number
   sides: [Side, Side]
   events: MatchEvent[]
+  /** one value per minute, -1 (away on top) to 1 (home on top) */
+  momentum: number[]
   done: boolean
+  /** morale of the two clubs at kick-off */
+  morale: [number, number]
 }
 
 const W_ATK: Record<Pos, number> = { P: 0, D: 0.2, C: 0.6, A: 1 }
 const W_DEF: Record<Pos, number> = { P: 1.5, D: 1, C: 0.5, A: 0.1 }
 const W_MID: Record<Pos, number> = { P: 0, D: 0.3, C: 1, A: 0.3 }
 
+const MENTALITY: Record<Mentality, { atk: number; def: number; freq: number }> = {
+  difensiva: { atk: 0.94, def: 1.06, freq: 0.86 },
+  equilibrata: { atk: 1, def: 1, freq: 1 },
+  offensiva: { atk: 1.06, def: 0.94, freq: 1.14 },
+}
+
 export type Lookup = Map<number, Player>
 
+/** Average of the last few match ratings, or a neutral 6.3. */
+export const formOf = (p: Player) => p.last.length ? p.last.reduce((a, b) => a + b, 0) / p.last.length : 6.3
+
+/** What a player is worth on the pitch right now: tired legs, club morale and recent form move his skill by a few points. */
+export function effective(p: Player, cond: number, morale: number): number {
+  const form = Math.max(-0.02, Math.min(0.02, (formOf(p) - 6.3) * 0.012))
+  return p.skill * (0.82 + 0.18 * cond / 100) * (1 + (morale - 60) / 1000) * (1 + form)
+}
+
 /**
- * Attack, defence and midfield of the side on the pitch: weighted averages of skill, so a
+ * Attack, defence and midfield of the side on the pitch: weighted averages of effective skill, so a
  * different formation shifts them a little (+3.5% per extra man in a line) instead of rewriting them.
  * Missing players (red cards, no subs left) weaken every line.
  */
-export function powers(side: Side, players: Lookup) {
+export function powers(side: Side, players: Lookup, morale = 60) {
   const xi = side.onPitch.map(id => players.get(id)!)
   const avg = (w: Record<Pos, number>) => {
     let s = 0, n = 0
-    for (const p of xi) { s += p.skill * w[p.pos]; n += w[p.pos] }
+    for (const p of xi) { s += effective(p, side.cond[p.id] ?? p.fitness, morale) * w[p.pos]; n += w[p.pos] }
     return n ? s / n : 30
   }
-  const count = (pos: Pos) => xi.filter(p => p.pos === pos).length
-  const D = count('D'), C = count('C'), A = count('A')
+  let D = 0, C = 0, A = 0
+  for (const p of xi) { if (p.pos === 'D') D++; else if (p.pos === 'C') C++; else if (p.pos === 'A') A++ }
   const short = Math.pow(xi.length / 11, 0.7)
+  const m = MENTALITY[side.mentality]
   return {
-    atk: avg(W_ATK) * (1 + 0.035 * (A - 2) + 0.012 * (C - 4)) * short,
-    def: avg(W_DEF) * (1 + 0.035 * (D - 4) + 0.012 * (C - 4)) * short,
+    atk: avg(W_ATK) * (1 + 0.035 * (A - 2) + 0.012 * (C - 4)) * short * m.atk,
+    def: avg(W_DEF) * (1 + 0.035 * (D - 4) + 0.012 * (C - 4)) * short * m.def,
     mid: avg(W_MID) * (1 + 0.035 * (C - 4)) * short,
   }
 }
 
-function makeSide(team: Team, squad: Player[]): Side {
+const emptyStats = (): SideStats => ({ poss: 0, shots: 0, onTarget: 0, xg: 0, corners: 0, fouls: 0, yellows: 0, reds: 0 })
+
+function makeSide(team: Team, squad: Player[], human: boolean): Side {
   const xi = currentLineup(team, squad)
-  const bench = squad.filter(p => available(p) && !xi.includes(p.id)).sort((a, b) => b.skill - a.skill)
+  const bench = squad.filter(p => available(p) && !xi.includes(p.id)).sort((a, b) => b.skill * fitF(b) - a.skill * fitF(a))
   // keep a goalkeeper on the bench when there is one
   const gk = bench.find(p => p.pos === 'P')
   const rest = bench.filter(p => p !== gk).slice(0, gk ? 8 : 9)
+  const benchIds = [...(gk ? [gk.id] : []), ...rest.map(p => p.id)]
+  const cond: Record<number, number> = {}
+  for (const p of squad) if (xi.includes(p.id) || benchIds.includes(p.id)) cond[p.id] = p.fitness
+  const on: Record<number, number> = {}
+  for (const id of xi) on[id] = 0
   return {
-    teamId: team.id, onPitch: [...xi], bench: [...(gk ? [gk.id] : []), ...rest.map(p => p.id)], played: [...xi],
-    booked: [], sentOff: [], injuredNow: [], subsLeft: MAX_SUBS, goals: 0, shots: 0,
+    teamId: team.id, human, mentality: team.mentality, onPitch: [...xi], bench: benchIds, played: [...xi],
+    booked: [], sentOff: [], injuredNow: [], subsLeft: MAX_SUBS, goals: 0, stats: emptyStats(), cond, rt: {}, on, off: {},
   }
 }
 
-export function createMatch(fixture: number, home: Team, away: Team, players: Player[]): MatchState {
+const fitF = (p: Player) => p.fitness >= 85 ? 1 : p.fitness / 85
+
+export function createMatch(fixture: number, home: Team, away: Team, players: Player[], myTeam = -1): MatchState {
   const sq = (t: Team) => players.filter(p => p.teamId === t.id)
-  return { fixture, minute: 0, stoppage: 0, sides: [makeSide(home, sq(home)), makeSide(away, sq(away))], events: [], done: false }
+  return {
+    fixture, minute: 0, stoppage: 0, events: [], momentum: [], done: false,
+    sides: [makeSide(home, sq(home), home.id === myTeam), makeSide(away, sq(away), away.id === myTeam)],
+    morale: [home.morale, away.morale],
+  }
 }
 
-const surname = (p: Player) => p.name.replace(/^\S+\s/, '')
+export const surname = (p: Player) => p.name.replace(/^\S+\s/, '')
+
+function rate(side: Side, id: number, d: number) { side.rt[id] = (side.rt[id] ?? 6) + d }
 
 export function substitute(m: MatchState, s: 0 | 1, outId: number, inId: number, players: Lookup): boolean {
   const side = m.sides[s]
@@ -96,95 +141,217 @@ export function substitute(m: MatchState, s: 0 | 1, outId: number, inId: number,
   side.bench = side.bench.filter(id => id !== inId)
   side.played.push(inId)
   side.subsLeft--
+  side.on[inId] = m.minute
+  side.off[outId] = m.minute
   const pin = players.get(inId)!, pout = players.get(outId)!
-  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'sub', player: outId, other: inId, text: `Cambio: entra ${surname(pin)}, esce ${surname(pout)}` })
+  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'sub', player: outId, other: inId, text: `Entra ${surname(pin)}, esce ${surname(pout)}` })
   return true
+}
+
+export function setMentality(m: MatchState, s: 0 | 1, mentality: Mentality) {
+  const side = m.sides[s]
+  if (side.mentality === mentality || m.done) return
+  side.mentality = mentality
+  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'tactic', player: -1, text: `Atteggiamento ${mentality}` })
+}
+
+/** Best bench player for a role (closest role first). */
+function benchFor(side: Side, pos: Pos, players: Lookup): number | undefined {
+  const same = side.bench.filter(id => players.get(id)!.pos === pos)
+  const pool = same.length ? same : side.bench.filter(id => players.get(id)!.pos !== 'P')
+  if (!pool.length) return undefined
+  return pool.reduce((a, b) => (players.get(a)!.skill * (side.cond[a] ?? 100) >= players.get(b)!.skill * (side.cond[b] ?? 100) ? a : b))
 }
 
 /** Bring on the closest replacement for a player who cannot go on. */
 function autoReplace(m: MatchState, s: 0 | 1, outId: number, players: Lookup) {
   const side = m.sides[s]
-  if (side.subsLeft <= 0 || side.bench.length === 0) {
+  const inId = side.subsLeft > 0 ? benchFor(side, players.get(outId)!.pos, players) : undefined
+  if (inId === undefined) {
     side.onPitch = side.onPitch.filter(id => id !== outId)
+    side.off[outId] = m.minute
     return
   }
-  const pos = players.get(outId)!.pos
-  const same = side.bench.filter(id => players.get(id)!.pos === pos)
-  const pool = same.length ? same : side.bench.filter(id => players.get(id)!.pos !== 'P')
-  const inId = (pool.length ? pool : side.bench).reduce((a, b) => (players.get(a)!.skill >= players.get(b)!.skill ? a : b))
   substitute(m, s, outId, inId, players)
 }
 
+/** The bench decides: fresh legs for the most tired, more attackers when chasing the game. */
+function coach(m: MatchState, s: 0 | 1, rng: Rng, players: Lookup) {
+  const side = m.sides[s], opp = m.sides[1 - s]
+  const diff = side.goals - opp.goals
+  if (m.minute >= 65) {
+    const want: Mentality = diff < 0 ? 'offensiva' : diff > 0 && m.minute >= 75 ? 'difensiva' : 'equilibrata'
+    if (want !== side.mentality && rng() < 0.15) setMentality(m, s, want)
+  }
+  if (m.minute < 55 || side.subsLeft <= 0 || rng() > 0.09) return
+  const outfield = side.onPitch.map(id => players.get(id)!).filter(p => p.pos !== 'P')
+  if (!outfield.length) return
+  const tired = outfield.reduce((a, b) => (side.cond[a.id] ?? 100) <= (side.cond[b.id] ?? 100) ? a : b)
+  const late = m.minute >= 70 && side.subsLeft > 2
+  if ((side.cond[tired.id] ?? 100) > 74 && !late) return
+  const pos: Pos = diff < 0 && m.minute >= 70 && tired.pos !== 'A' && rng() < 0.5 ? 'A' : tired.pos
+  const inId = benchFor(side, pos, players)
+  if (inId !== undefined) substitute(m, s, tired.id, inId, players)
+}
+
+const MISS = ['Fuori di poco', 'Alto sopra la traversa', 'Palo', 'Murato dalla difesa', 'Traversa', 'Conclusione debole, fuori']
+
 /** Play one minute. Returns the events of that minute. */
-export function stepMinute(m: MatchState, rng: Rng, players: Lookup, autoSubs: [boolean, boolean] = [true, true]): MatchEvent[] {
+export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant = true): MatchEvent[] {
   if (m.done) return []
   m.minute++
   if (m.minute === 90) m.stoppage = 1 + Math.floor(rng() * 5)
   const before = m.events.length
   const [h, a] = m.sides
-  const ph = powers(h, players), pa = powers(a, players)
+
+  // legs get heavier; attacking sides run more
+  for (const side of m.sides) {
+    const extra = side.mentality === 'offensiva' ? 0.03 : side.mentality === 'difensiva' ? -0.02 : 0
+    for (const id of side.onPitch) {
+      const p = players.get(id)!
+      const drain = 0.17 + extra + (p.age >= 31 ? 0.04 : 0) + (p.pos === 'P' ? -0.12 : 0)
+      side.cond[id] = Math.max(20, (side.cond[id] ?? p.fitness) - drain)
+    }
+  }
+
+  const ph = powers(h, players, m.morale[0]), pa = powers(a, players, m.morale[1])
   ph.mid *= 1.05
   ph.atk *= 1.04
   const homeShare = ph.mid ** 5 / (ph.mid ** 5 + pa.mid ** 5)
+  h.stats.poss += homeShare
+  a.stats.poss += 1 - homeShare
+  let swing = (homeShare - 0.5) * 0.8
 
-  if (rng() < CHANCE_PER_MIN) {
-    const s: 0 | 1 = rng() < homeShare ? 0 : 1
-    const att = s === 0 ? ph : pa, dfn = s === 0 ? pa : ph
-    const side = m.sides[s], opp = m.sides[1 - s as 0 | 1]
-    side.shots++
+  const s: 0 | 1 = rng() < homeShare ? 0 : 1
+  const side = m.sides[s], opp = m.sides[1 - s as 0 | 1]
+  const att = s === 0 ? ph : pa, dfn = s === 0 ? pa : ph
+  const ratio = att.atk / Math.max(1, dfn.def)
+  const pAttack = ATTACK_PER_MIN * MENTALITY[side.mentality].freq * Math.min(1.7, Math.max(0.6, ratio ** 1.4))
+  if (rng() < pAttack) {
     const shooters = side.onPitch.map(id => players.get(id)!).filter(p => p.pos !== 'P')
     if (shooters.length) {
+      side.stats.shots++
       const shooter = weighted(rng, shooters, p => ({ P: 0, D: 0.7, C: 2.2, A: 5 })[p.pos] * (p.skill / 50) ** 2)
-      const pGoal = Math.min(0.6, Math.max(0.05, 0.2 * (att.atk / Math.max(1, dfn.def)) ** 3.2))
+      const r = rng()
+      const penalty = r < 0.018
+      const quality = Math.min(1.8, Math.max(0.55, ratio ** 1.6))
+      const xg = penalty ? 0.76 : r < 0.08 ? (0.24 + rng() * 0.28) * Math.sqrt(quality) : (0.018 + rng() ** 2 * 0.13) * quality
+      side.stats.xg += xg
       const keeper = opp.onPitch.map(id => players.get(id)!).find(p => p.pos === 'P')
-      if (rng() < pGoal) {
+      const finish = keeper
+        ? Math.min(1.3, Math.max(0.75, (effective(shooter, side.cond[shooter.id], 60) / Math.max(30, effective(keeper, opp.cond[keeper.id], 60))) ** 0.6))
+        : 1.6
+      swing += (s === 0 ? 1 : -1) * (0.35 + xg * 1.5)
+      if (rng() < Math.min(0.95, xg * finish)) {
         side.goals++
-        m.events.push({ min: m.minute, side: s, kind: 'goal', player: shooter.id, text: `GOL! ${surname(shooter)}` })
-      } else if (keeper && rng() < 0.55) {
-        m.events.push({ min: m.minute, side: s, kind: 'save', player: keeper.id, text: `Parata di ${surname(keeper)} su ${surname(shooter)}` })
+        side.stats.onTarget++
+        let assist: Player | undefined
+        if (!penalty && rng() < 0.72) {
+          const mates = shooters.filter(p => p !== shooter)
+          if (mates.length) assist = weighted(rng, mates, p => ({ P: 0, D: 1, C: 3, A: 2 })[p.pos] * (p.skill / 50) ** 2)
+        }
+        rate(side, shooter.id, 1.0)
+        if (assist) rate(side, assist.id, 0.6)
+        if (keeper) rate(opp, keeper.id, -0.3)
+        for (const id of opp.onPitch) if (players.get(id)!.pos === 'D') rate(opp, id, -0.12)
+        const how = penalty ? ' su rigore' : assist ? `, assist di ${surname(assist)}` : ''
+        m.events.push({ min: m.minute, side: s, kind: 'goal', player: shooter.id, other: assist?.id, text: `GOL di ${surname(shooter)}${how}` })
+      } else if (keeper && rng() < (penalty ? 0.75 : 0.3)) {
+        side.stats.onTarget++
+        rate(opp, keeper.id, 0.15 + xg * 0.5)
+        if (rng() < 0.4) side.stats.corners++
+        m.events.push({ min: m.minute, side: s, kind: 'save', player: keeper.id, other: shooter.id, text: penalty ? `Rigore parato da ${surname(keeper)} su ${surname(shooter)}!` : `${surname(keeper)} para il tiro di ${surname(shooter)}` })
       } else {
-        m.events.push({ min: m.minute, side: s, kind: 'miss', player: shooter.id, text: pick(rng, ['Fuori di poco', 'Sulla traversa', 'Alto sopra la porta', 'Palo!']) + ` (${surname(shooter)})` })
+        if (xg > 0.25) rate(side, shooter.id, -0.25)
+        if (rng() < 0.3) side.stats.corners++
+        m.events.push({ min: m.minute, side: s, kind: 'miss', player: shooter.id, text: (penalty ? 'Rigore sbagliato' : pick(rng, MISS)) + `: ${surname(shooter)}` })
       }
     }
-  }
+  } else if (rng() < 0.035) side.stats.corners++
 
-  // discipline
-  if (rng() < 0.036) {
-    const s: 0 | 1 = rng() < 0.5 ? 0 : 1
-    const side = m.sides[s]
-    const outfield = side.onPitch.map(id => players.get(id)!).filter(p => p.pos !== 'P')
+  // fouls and cards: the side without the ball commits more
+  if (rng() < 0.25) {
+    const fs: 0 | 1 = rng() < 0.62 ? (1 - s) as 0 | 1 : s
+    const fside = m.sides[fs]
+    const outfield = fside.onPitch.map(id => players.get(id)!).filter(p => p.pos !== 'P')
     if (outfield.length) {
-      const p = weighted(rng, outfield, x => ({ P: 0.2, D: 2, C: 1.4, A: 0.8 })[x.pos])
-      const straightRed = rng() < 0.05
-      if (straightRed || side.booked.includes(p.id)) {
-        side.onPitch = side.onPitch.filter(id => id !== p.id)
-        side.sentOff.push(p.id)
-        m.events.push({ min: m.minute, side: s, kind: 'red', player: p.id, text: straightRed ? `Rosso diretto a ${surname(p)}` : `Secondo giallo, espulso ${surname(p)}` })
-      } else {
-        side.booked.push(p.id)
-        m.events.push({ min: m.minute, side: s, kind: 'yellow', player: p.id, text: `Ammonito ${surname(p)}` })
+      fside.stats.fouls++
+      // a booked player goes into tackles more carefully
+      const p = weighted(rng, outfield, x => ({ P: 0.2, D: 2, C: 1.4, A: 0.8 })[x.pos] * (fside.booked.includes(x.id) ? 0.5 : 1))
+      const r = rng()
+      if (r < 0.002 || (r < 0.1 && fside.booked.includes(p.id))) {
+        const straight = !fside.booked.includes(p.id)
+        fside.onPitch = fside.onPitch.filter(id => id !== p.id)
+        fside.off[p.id] = m.minute
+        fside.sentOff.push(p.id)
+        fside.stats.reds++
+        if (!straight) fside.stats.yellows++
+        rate(fside, p.id, -1.5)
+        m.events.push({ min: m.minute, side: fs, kind: 'red', player: p.id, text: straight ? `Rosso diretto a ${surname(p)}` : `Secondo giallo, espulso ${surname(p)}` })
+      } else if (r < 0.15) {
+        fside.booked.push(p.id)
+        fside.stats.yellows++
+        rate(fside, p.id, -0.3)
+        m.events.push({ min: m.minute, side: fs, kind: 'yellow', player: p.id, text: `Ammonito ${surname(p)}` })
       }
     }
   }
 
-  // injuries
-  if (rng() < 0.0028) {
-    const s: 0 | 1 = rng() < 0.5 ? 0 : 1
-    const side = m.sides[s]
-    const id = pick(rng, side.onPitch)
-    if (id !== undefined) {
+  // injuries, likelier on tired legs
+  for (const is of [0, 1] as const) {
+    const iside = m.sides[is]
+    if (!iside.onPitch.length) continue
+    const id = pick(rng, iside.onPitch)
+    const risk = 0.0011 * (1 + Math.max(0, 75 - (iside.cond[id] ?? 100)) / 15)
+    if (rng() < risk) {
       const p = players.get(id)!
-      side.injuredNow.push(id)
-      m.events.push({ min: m.minute, side: s, kind: 'injury', player: id, text: `Infortunio per ${surname(p)}` })
-      if (autoSubs[s]) autoReplace(m, s, id, players)
+      iside.injuredNow.push(id)
+      m.events.push({ min: m.minute, side: is, kind: 'injury', player: id, text: `Infortunio per ${surname(p)}` })
+      if (!iside.human || assistant) autoReplace(m, is, id, players)
     }
   }
 
+  for (const is of [0, 1] as const) if (!m.sides[is].human || assistant) coach(m, is, rng, players)
+
+  const prev = m.momentum.length ? m.momentum[m.momentum.length - 1] : 0
+  m.momentum.push(Math.max(-1, Math.min(1, prev * 0.65 + swing * 0.35)))
+
+  if (m.minute === 45) m.events.push({ min: 45, side: 0, kind: 'half', player: -1, text: `Fine primo tempo: ${h.goals}-${a.goals}` })
   if (m.minute >= 90 + m.stoppage) m.done = true
   return m.events.slice(before)
 }
 
 export function playToEnd(m: MatchState, rng: Rng, players: Lookup): MatchState {
-  while (!m.done) stepMinute(m, rng, players)
+  while (!m.done) stepMinute(m, rng, players, true)
   return m
+}
+
+/** Final ratings (voti) of everyone who played, rounded to the half point like a newspaper's. */
+export function finalRatings(m: MatchState, players: Lookup): [number, number, 0 | 1][] {
+  const out: [number, number, 0 | 1][] = []
+  const end = Math.max(90, m.minute)
+  for (const s of [0, 1] as const) {
+    const side = m.sides[s], opp = m.sides[1 - s]
+    const res = Math.sign(side.goals - opp.goals)
+    for (const id of side.played) {
+      const p = players.get(id)!
+      let r = side.rt[id] ?? 6
+      r += res * 0.3
+      if (opp.goals === 0 && (p.pos === 'P' || p.pos === 'D')) r += p.pos === 'P' ? 0.5 : 0.3
+      // a stable per-player nudge, so equal performances still differ a little
+      r += ((id * 2654435761 + m.fixture * 97 + m.minute) % 100) / 100 * 0.6 - 0.3
+      const mins = (side.off[id] ?? end) - (side.on[id] ?? 0)
+      if (mins < 25) r = 6 + (r - 6) * (mins / 25)
+      out.push([id, Math.max(3.5, Math.min(10, Math.round(r * 2) / 2)), s])
+    }
+  }
+  return out
+}
+
+/** Possession in percent, home first. */
+export function possession(m: MatchState): [number, number] {
+  const t = m.sides[0].stats.poss + m.sides[1].stats.poss
+  if (!t) return [50, 50]
+  const h = Math.round((m.sides[0].stats.poss / t) * 100)
+  return [h, 100 - h]
 }

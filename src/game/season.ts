@@ -1,7 +1,7 @@
-import type { Fixture, Game, Player, Pos, Team } from './types'
+import type { Fixture, Game, Objective, Player, Pos, Team } from './types'
 import { int, shuffle, type Rng } from './rng'
-import { createMatch, playToEnd, type Lookup, type MatchState } from './engine'
-import { fansFor, makePlayer, marketValue, MIN_AT, wageFor } from './players'
+import { createMatch, finalRatings, playToEnd, possession, type Lookup, type MatchState } from './engine'
+import { fansFor, makePlayer, marketValue, MIN_AT, teamRating, wageFor } from './players'
 import { aiMarket } from './market'
 import { news } from './news'
 import { LEAGUES, leagueOf, type LeagueId } from './leagues'
@@ -72,8 +72,37 @@ export const roundFixtures = (g: Game, round = g.round) =>
 export function startRound(g: Game): MatchState[] {
   return roundFixtures(g).map(i => {
     const f = g.fixtures[i]
-    return createMatch(i, g.teams[f.home], g.teams[f.away], g.players)
+    return createMatch(i, g.teams[f.home], g.teams[f.away], g.players, g.myTeam)
   })
+}
+
+/** Strength of a club's best eleven. */
+export const strength = (g: Game, teamId: number) => teamRating(g.players.filter(p => p.teamId === teamId), g.teams[teamId].formation)
+
+/** What the board expects, from where the squad ranks in its division. */
+export function objectiveFor(g: Game, teamId: number): Objective {
+  const t = g.teams[teamId]
+  const l = leagueOf(t.league)
+  const div = g.teams.filter(x => x.league === t.league && x.tier === t.tier)
+    .map(x => ({ x, s: strength(g, x.id) + x.rep / 100 }))
+    .sort((a, b) => b.s - a.s).map(e => e.x)
+  const rank = div.indexOf(t) + 1, n = div.length
+  if (t.tier === 1) {
+    if (rank === 1) return { label: t.league === 'ITA' ? 'Vincere lo scudetto' : `Vincere la ${l.name}`, target: 1 }
+    if (rank <= 4) return { label: 'Qualificarsi alla Champions League', target: 4 }
+    if (rank <= 7) return { label: 'Andare in Europa', target: 7 }
+    if (rank <= n - 6) { const target = Math.min(n - l.relegated - 2, rank + 3); return { label: `Chiudere entro il ${target}° posto`, target } }
+    return { label: 'Salvarsi', target: n - l.relegated }
+  }
+  if (rank <= l.relegated) return { label: 'Tornare subito su: promozione', target: l.relegated }
+  if (rank <= 8) return { label: 'Giocarsi la promozione', target: 8 }
+  return { label: 'Salvarsi con tranquillità', target: n - 5 }
+}
+
+/** Points a club is expected to take from a match, from the strength gap. */
+function expectedPoints(g: Game, me: number, opp: number, home: boolean) {
+  const d = strength(g, me) - strength(g, opp)
+  return Math.max(0.3, Math.min(2.6, 1.35 + d * 0.12 + (home ? 0.2 : -0.2)))
 }
 
 /** Does my club play on this matchday? (18-club leagues rest on some.) */
@@ -92,7 +121,42 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
     const f = g.fixtures[m.fixture]
     f.hg = m.sides[0].goals
     f.ag = m.sides[1].goals
+    // morale moves with the result
+    for (const s of [0, 1] as const) {
+      const t = g.teams[m.sides[s].teamId]
+      const d = Math.sign(m.sides[s].goals - m.sides[1 - s].goals)
+      t.morale = Math.max(20, Math.min(95, Math.round(t.morale + (d > 0 ? 7 : d < 0 ? -7 : 1) + (60 - t.morale) * 0.1)))
+      // AI clubs go back to their usual approach
+      if (t.id !== g.myTeam) t.mentality = 'equilibrata'
+    }
+    const ratings = finalRatings(m, players)
+    for (const [id, r] of ratings) {
+      const p = players.get(id)!
+      p.rSum += r; p.rN++
+      p.last.push(r)
+      if (p.last.length > 5) p.last.shift()
+    }
+    for (const side of m.sides) for (const id of Object.keys(side.cond)) {
+      const p = players.get(Number(id))
+      if (p && side.played.includes(p.id)) p.fitness = Math.round(side.cond[p.id])
+    }
+    if (f.home === g.myTeam || f.away === g.myTeam) {
+      const mine = f.home === g.myTeam ? 0 : 1
+      const pts = Math.sign(m.sides[mine].goals - m.sides[1 - mine].goals)
+      const got = pts > 0 ? 3 : pts === 0 ? 1 : 0
+      const exp = expectedPoints(g, g.myTeam, m.sides[1 - mine].teamId, mine === 0)
+      g.board = Math.max(0, Math.min(100, Math.round(g.board + (got - exp) * 3.5)))
+      const [ph, pa] = possession(m)
+      g.lastReport = {
+        season: g.season, round: g.round, home: f.home, away: f.away, hg: f.hg, ag: f.ag,
+        events: m.events.map(e => ({ ...e })),
+        stats: [{ ...m.sides[0].stats, poss: ph, xg: Math.round(m.sides[0].stats.xg * 100) / 100 }, { ...m.sides[1].stats, poss: pa, xg: Math.round(m.sides[1].stats.xg * 100) / 100 }],
+        ratings, momentum: m.momentum.map(x => Math.round(x * 100) / 100),
+      }
+    }
   }
+  // a week of rest: tired legs recover most of the way
+  for (const p of g.players) p.fitness = Math.min(100, Math.round(p.fitness + (100 - p.fitness) * 0.45 + 4))
   const playing = new Set(matches.flatMap(m => m.sides.map(s => s.teamId)))
   // recovery first, so this round's bans and injuries count from the next match;
   // bans are served only by clubs that played
@@ -107,19 +171,23 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
         const p = players.get(id)!
         if (side.sentOff.includes(id)) continue
         p.yellows++
-        if (p.yellows >= 5) { p.yellows = 0; p.suspended = 1; if (p.teamId === g.myTeam) news(g, `${p.name} squalificato per diffida`) }
+        if (p.yellows >= 5) { p.yellows = 0; p.suspended = 1; if (p.teamId === g.myTeam) news(g, `${p.name} era diffidato: salta la prossima partita`, 'staff') }
       }
       for (const id of side.sentOff) {
         const p = players.get(id)!
         p.suspended = Math.max(p.suspended, 1 + (rng() < 0.4 ? 1 : 0))
+        if (p.teamId === g.myTeam) news(g, `Espulso ${p.name}: il giudice sportivo lo ferma per ${p.suspended} ${p.suspended === 1 ? 'giornata' : 'giornate'}`, 'staff')
       }
       for (const id of side.injuredNow) {
         const p = players.get(id)!
-        p.injured = int(rng, 1, 5)
-        if (p.teamId === g.myTeam) news(g, `${p.name} si è infortunato: fuori ${p.injured} ${p.injured === 1 ? 'giornata' : 'giornate'}`)
+        p.injured = rng() < 0.15 ? int(rng, 5, 10) : int(rng, 1, 4)
+        if (p.teamId === g.myTeam) news(g, `${p.name}: ${p.injured >= 5 ? 'lesione muscolare' : p.injured >= 3 ? 'stiramento' : 'affaticamento'}, resterà fuori ${p.injured} ${p.injured === 1 ? 'giornata' : 'giornate'}`, 'medico')
       }
     }
-    for (const e of m.events) if (e.kind === 'goal') players.get(e.player)!.goals++
+    for (const e of m.events) if (e.kind === 'goal') {
+      players.get(e.player)!.goals++
+      if (e.other !== undefined) players.get(e.other)!.assists++
+    }
   }
 
   // money: gate for home sides, TV and sponsors for everyone, wages for everyone
@@ -155,6 +223,10 @@ export function endSeason(g: Game, rng: Rng): void {
     myTeam: me.name, myLeague: me.league, myTier: me.tier,
     myPos: myTable.findIndex(r => r.team === me.id) + 1,
   })
+  const myPos = myTable.findIndex(r => r.team === me.id) + 1
+  const met = myPos <= g.objective.target
+  g.board = Math.max(5, Math.min(100, g.board + (met ? 20 : -25)))
+  news(g, met ? `La società è soddisfatta: obiettivo "${g.objective.label}" raggiunto (${myPos}° posto).` : `Obiettivo "${g.objective.label}" mancato: ${myPos}° posto. La società si aspetta di più.`, 'club')
 
   for (const l of LEAGUES) {
     const top = tables.get(`${l.id}1`)!, low = tables.get(`${l.id}2`)!
@@ -170,10 +242,10 @@ export function endSeason(g: Game, rng: Rng): void {
     const up = low.slice(0, l.relegated).map(r => g.teams[r.team])
     for (const x of down) { x.tier = 2; x.fans = fansFor(x.rep, 2) }
     for (const x of up) { x.tier = 1; x.fans = fansFor(x.rep, 1) }
-    if (top[0].team === g.myTeam) news(g, `Campioni di ${l.name}!`)
-    if (low[0].team === g.myTeam) news(g, `Campioni di ${l.lower}!`)
-    if (down.includes(me)) news(g, `Retrocessi in ${l.lower}.`)
-    if (up.includes(me)) news(g, `Promossi in ${l.name}!`)
+    if (top[0].team === g.myTeam) news(g, `Campioni di ${l.name}!`, 'club')
+    if (low[0].team === g.myTeam) news(g, `Campioni di ${l.lower}!`, 'club')
+    if (down.includes(me)) news(g, `Retrocessi in ${l.lower}.`, 'club')
+    if (up.includes(me)) news(g, `Promossi in ${l.name}!`, 'club')
     news(g, `${l.name}: campione ${g.teams[top[0].team].name}. Salgono ${up.map(x => x.name).join(', ')}; scendono ${down.map(x => x.name).join(', ')}.`)
   }
 
@@ -186,13 +258,14 @@ export function endSeason(g: Game, rng: Rng): void {
     p.value = marketValue(p.skill, p.age)
     // wages follow value slowly, as contracts get renewed
     p.salary = Math.max(1, Math.round(p.salary * 0.8 + wageFor(p.value) * 0.2))
-    p.goals = 0; p.apps = 0; p.yellows = 0; p.injured = 0; p.suspended = 0
+    p.goals = 0; p.assists = 0; p.apps = 0; p.yellows = 0; p.injured = 0; p.suspended = 0
+    p.fitness = 100; p.rSum = 0; p.rN = 0; p.last = []
     if (p.age >= 34 && rng() < 0.3 + (p.age - 34) * 0.2) retired.push(p)
   }
   const gone = new Set(retired.map(p => p.id))
   g.players = g.players.filter(p => !gone.has(p.id))
   const mine = retired.filter(p => p.teamId === g.myTeam)
-  if (mine.length) news(g, `Si ritirano: ${mine.map(p => p.name).join(', ')}`)
+  if (mine.length) news(g, `Si ritirano: ${mine.map(p => p.name).join(', ')}`, 'club')
 
   for (const t of g.teams) {
     t.rep = Math.round((t.rep * 2 + squadRep(g, t)) / 3)
@@ -204,8 +277,10 @@ export function endSeason(g: Game, rng: Rng): void {
   g.round = 0
   g.finance = { gate: 0, wages: 0, transfers: 0, prizes: 0 }
   g.offers = []
-  for (const t of g.teams) t.lineup = []
-  news(g, `Inizia la stagione ${seasonLabel(g.season)}`)
+  for (const t of g.teams) { t.lineup = []; t.morale = 60 }
+  g.objective = objectiveFor(g, g.myTeam)
+  g.lastReport = null
+  news(g, `Inizia la stagione ${seasonLabel(g.season)}. Obiettivo della società: ${g.objective.label.toLowerCase()}.`, 'club')
 }
 
 function squadRep(g: Game, t: Team) {
@@ -229,7 +304,7 @@ export function fillSquad(g: Game, t: Team, rng: Rng) {
       g.players.push(p)
       squad.push(p)
       n++
-      if (t.id === g.myTeam) news(g, `Dal vivaio arriva ${p.name} (${p.role}, ${p.skill})`)
+      if (t.id === g.myTeam) news(g, `Dal vivaio arriva ${p.name} (${p.role}, ${p.skill})`, 'staff')
     }
   }
 }

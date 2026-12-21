@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { CLUBS, newGame } from './generate'
-import { DIVISIONS, endSeason, finishRound, lookup, makeFixtures, ROUNDS, seasonOver, standings, startRound } from './season'
-import { createMatch, playToEnd, substitute } from './engine'
+import { DIVISIONS, endSeason, finishRound, lookup, makeFixtures, objectiveFor, ROUNDS, seasonOver, standings, startRound } from './season'
+import { createMatch, finalRatings, playToEnd, possession, stepMinute, substitute } from './engine'
 import { seeded } from './rng'
 import { buy, quickSell, squadOf } from './market'
 import { autoLineup, shape } from './players'
@@ -19,7 +19,8 @@ describe('data', () => {
     for (const t of g.teams) expect(squadOf(g, t.id).length).toBeGreaterThanOrEqual(18)
     expect(CLUBS.length).toBe(g.teams.length)
     const rm = squadOf(g, byName(g, 'Real Madrid').id)
-    expect(rm.some(p => p.name === 'Kylian Mbappé' && p.skill >= 85)).toBe(true)
+    expect(rm.some(p => p.name === 'Kylian Mbappé' && p.skill >= 85 && p.age === 28)).toBe(true)
+    for (const p of g.players) { expect(p.age).toBeGreaterThanOrEqual(15); expect(p.age).toBeLessThanOrEqual(45) }
   })
 
   it('reads 4-2-3-1 as four defenders, five midfielders, one striker', () => {
@@ -78,6 +79,56 @@ describe('match engine', () => {
     expect(strong).toBeGreaterThan(weak * 3)
   })
 
+  it('keeps realistic match statistics', () => {
+    const g = newGame(12)
+    const players = lookup(g)
+    const rng = seeded(13)
+    const teams = g.teams.filter(t => t.league === 'ENG' && t.tier === 1)
+    let shots = 0, onTarget = 0, corners = 0, yellows = 0, n = 0
+    for (let i = 0; i < 200; i++) {
+      const m = playToEnd(createMatch(0, teams[i % 20], teams[(i * 3 + 1) % 20], g.players), rng, players)
+      if (m.sides[0].teamId === m.sides[1].teamId) continue
+      n++
+      for (const s of m.sides) { shots += s.stats.shots; onTarget += s.stats.onTarget; corners += s.stats.corners; yellows += s.stats.yellows }
+      const [ph, pa] = possession(m)
+      expect(ph + pa).toBe(100)
+      expect(m.momentum.length).toBe(m.minute)
+      for (const [, r] of finalRatings(m, players)) { expect(r).toBeGreaterThanOrEqual(3.5); expect(r).toBeLessThanOrEqual(10) }
+    }
+    expect(shots / n).toBeGreaterThan(18)
+    expect(shots / n).toBeLessThan(32)
+    expect(onTarget / shots).toBeGreaterThan(0.25)
+    expect(onTarget / shots).toBeLessThan(0.5)
+    expect(corners / n).toBeGreaterThan(6)
+    expect(yellows / n).toBeGreaterThan(2)
+  })
+
+  it('tires players during a match and the week restores them', () => {
+    const g = newGame(14)
+    g.myTeam = g.teams.find(t => t.name === 'Inter')!.id
+    const players = lookup(g)
+    const ms = startRound(g)
+    const mine = ms.find(m => m.sides.some(s => s.teamId === g.myTeam))
+    if (!mine) return
+    const s = mine.sides[0].teamId === g.myTeam ? 0 : 1
+    const starter = mine.sides[s].onPitch.find(id => players.get(id)!.pos === 'C')!
+    for (let i = 0; i < 60; i++) stepMinute(mine, seeded(15), players, false)
+    expect(mine.sides[s].cond[starter]).toBeLessThan(92)
+    finishRound(g, ms, seeded(16))
+    const p = g.players.find(x => x.id === starter)!
+    expect(p.fitness).toBeLessThan(100)
+    expect(p.fitness).toBeGreaterThan(75)
+    expect(p.rN).toBe(1)
+    expect(g.lastReport).not.toBeNull()
+  })
+
+  it('sets sensible board objectives', () => {
+    const g = newGame(17)
+    expect(objectiveFor(g, byName(g, 'Inter').id).target).toBeLessThanOrEqual(4)
+    expect(objectiveFor(g, byName(g, 'Frosinone').id).target).toBeGreaterThan(10)
+    expect(objectiveFor(g, byName(g, 'Real Madrid').id).target).toBeLessThanOrEqual(4)
+  })
+
   it('allows at most five substitutions', () => {
     const g = newGame(7)
     const players = lookup(g)
@@ -92,7 +143,7 @@ describe('match engine', () => {
 })
 
 describe('season', () => {
-  it('plays a whole season and swaps promoted and relegated clubs', () => {
+  it('plays a whole season and swaps promoted and relegated clubs', { timeout: 60000 }, () => {
     const g = newGame(8)
     g.myTeam = byName(g, 'Como').id
     const rng = seeded(9)

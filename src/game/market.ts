@@ -44,7 +44,7 @@ export function buy(g: Game, playerId: number): { ok: boolean; msg: string } {
   if (block) return { ok: false, msg: `${g.teams[p.teamId].name} rifiuta: ${block}` }
   const from = g.teams[p.teamId].name
   move(g, p, me.id, price)
-  news(g, `Acquistato ${p.name} da ${from}`)
+  news(g, `Acquistato ${p.name} da ${from}`, 'mercato')
   return { ok: true, msg: `${p.name} è tuo` }
 }
 
@@ -59,7 +59,7 @@ export function quickSell(g: Game, playerId: number, rng: Rng): { ok: boolean; m
   if (!buyers.length) return { ok: false, msg: 'Nessun club può pagarlo' }
   const to = pick(rng, buyers)
   move(g, p, to.id, fee)
-  news(g, `${p.name} ceduto a ${to.name}`)
+  news(g, `${p.name} ceduto a ${to.name}`, 'mercato')
   return { ok: true, msg: `${p.name} ceduto a ${to.name}` }
 }
 
@@ -70,7 +70,7 @@ export function acceptOffer(g: Game, o: Offer): { ok: boolean; msg: string } {
   if (block) return { ok: false, msg: `Impossibile: ${block}` }
   if (g.teams[o.teamId].budget < o.amount) return { ok: false, msg: 'Il club non ha più i soldi' }
   move(g, p, o.teamId, o.amount)
-  news(g, `${p.name} ceduto a ${g.teams[o.teamId].name}`)
+  news(g, `${p.name} ceduto a ${g.teams[o.teamId].name}`, 'mercato')
   return { ok: true, msg: `${p.name} ceduto a ${g.teams[o.teamId].name}` }
 }
 
@@ -85,7 +85,7 @@ export function aiMarket(g: Game, rng: Rng) {
     if (bidders.length) {
       const t = pick(rng, bidders)
       g.offers.push({ playerId: p.id, teamId: t.id, amount })
-      news(g, `${t.name} offre ${money(amount)} per ${p.name}`)
+      news(g, `${t.name} offre ${money(amount)} per ${p.name}`, 'mercato')
     }
   }
   // AI teams buying from each other
@@ -96,7 +96,7 @@ export function aiMarket(g: Game, rng: Rng) {
       const buyers = ai.filter(t => t.id !== p.teamId && t.budget >= p.value * 1.5 && squadOf(g, t.id).length < 25)
       if (buyers.length) {
         const to = pick(rng, buyers)
-        news(g, `Mercato: ${p.name} passa da ${g.teams[p.teamId].short} a ${to.short}`)
+        news(g, `Mercato: ${p.name} passa da ${g.teams[p.teamId].short} a ${to.short}`, 'mercato')
         move(g, p, to.id, p.value)
       }
     }
