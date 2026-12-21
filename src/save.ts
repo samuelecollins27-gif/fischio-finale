@@ -14,8 +14,10 @@ export function load(): Game | null {
 }
 
 export function save(g: Game | null) {
-  if (g) localStorage.setItem(KEY, JSON.stringify(g))
-  else localStorage.removeItem(KEY)
+  try {
+    if (g) localStorage.setItem(KEY, JSON.stringify(g))
+    else localStorage.removeItem(KEY)
+  } catch { /* storage full or blocked: the game keeps running, unsaved */ }
 }
 
 export function download(g: Game) {

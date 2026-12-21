@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import type { Game } from '../game/types'
 import { money, squadOf } from '../game/market'
 import { download } from '../save'
@@ -8,6 +8,8 @@ export function Club({ game, onLoad, onReset }: { game: Game; onLoad: (g: Game) 
   const f = game.finance
   const wages = squadOf(game, me.id).reduce((s, p) => s + p.salary, 0)
   const file = useRef<HTMLInputElement>(null)
+  const [sure, setSure] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const importFile = async (fl: File) => {
     try {
@@ -15,7 +17,7 @@ export function Club({ game, onLoad, onReset }: { game: Game; onLoad: (g: Game) 
       if (g.version !== 1 || !Array.isArray(g.teams)) throw new Error()
       onLoad(g)
     } catch {
-      alert('Questo file non è un salvataggio di Fischio Finale.')
+      setError('Questo file non è un salvataggio di Fischio Finale.')
     }
   }
 
@@ -67,8 +69,12 @@ export function Club({ game, onLoad, onReset }: { game: Game; onLoad: (g: Game) 
           <button className="btn-ghost" onClick={() => download(game)}>Scarica salvataggio</button>
           <button className="btn-ghost" onClick={() => file.current?.click()}>Carica salvataggio</button>
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => e.target.files?.[0] && importFile(e.target.files[0])} />
-          <button className="btn-danger" onClick={() => { if (confirm('Cancellare questa carriera e ricominciare?')) onReset() }}>Nuova carriera</button>
+          <button className="btn-danger" onClick={() => (sure ? onReset() : setSure(true))}>
+            {sure ? 'Sì, cancella questa carriera' : 'Nuova carriera'}
+          </button>
+          {sure && <button className="btn-ghost" onClick={() => setSure(false)}>Annulla</button>}
         </div>
+        {error && <p className="warn">{error}</p>}
       </section>
     </div>
   )
