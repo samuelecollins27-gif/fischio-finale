@@ -14,7 +14,11 @@ export function migrate(raw: unknown): Game | null {
     t.mentality = 'equilibrata'
     t.morale = 60
   }
-  for (const p of g.players) Object.assign(p, { assists: 0, fitness: 100, rSum: 0, rN: 0, last: [] })
+  for (const p of g.players) {
+    Object.assign(p, { assists: 0, fitness: 100, rSum: 0, rN: 0, last: [] })
+    // the first import added 1900 to birth years that already had four digits
+    if (p.age < 0) p.age += 1900
+  }
   const v3 = g as Game
   v3.version = 3
   v3.id = `c${Date.now().toString(36)}`
