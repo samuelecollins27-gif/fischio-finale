@@ -1,8 +1,9 @@
 // Turns the EA SPORTS FC 27 ratings export (data/fc27-rose.json) into the game's club and player data.
 // Usage: node scripts/import-fc27.mjs
-import { readFileSync, writeFileSync } from 'node:fs'
-
-const raw = JSON.parse(readFileSync(new URL('../data/fc27-rose.json', import.meta.url), 'utf8'))
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+const complete = new URL('../data/rose-complete.json', import.meta.url)
+// rose-complete.json (EA + Wikipedia, from scripts/merge-wiki.mjs) when present, else the EA export alone
+const raw = JSON.parse(readFileSync(existsSync(complete) ? complete : new URL('../data/fc27-rose.json', import.meta.url), 'utf8'))
 
 const LEAGUE = {
   'Serie A Enilive': ['ITA', 1], 'Serie BKT': ['ITA', 2],
@@ -82,15 +83,15 @@ for (const [id, [label, leagueName]] of Object.entries(raw.teams)) {
   clubs.push({ ea: Number(id), name, short, league: lg[0], tier: lg[1], colors: [c1, c2], players: [] })
 }
 const byEa = new Map(clubs.map(c => [c.ea, c]))
-for (const [tid, name, ovr, pos, yy, id] of raw.rows) {
+for (const [tid, name, ovr, pos, yy, eaId] of raw.rows) {
   const c = byEa.get(Number(tid))
   if (!c) continue
   const y = Number(yy)
   const born = !Number.isFinite(y) ? 2000 : y > 1900 ? y : y > 40 ? 1900 + y : 2000 + y
-  c.players.push([name, ovr, pos, born, id ?? 0])
+  c.players.push([name, ovr, pos, born, Number(eaId) || 0])
 }
 for (const c of clubs) c.players.sort((a, b) => b[1] - a[1])
 clubs.sort((a, b) => a.league.localeCompare(b.league) || a.tier - b.tier || a.name.localeCompare(b.name))
-writeFileSync(new URL('../src/data/fc27.json', import.meta.url), JSON.stringify({ source: 'EA SPORTS FC 27 ratings, ea.com, 21 Dec 2026', clubs }))
+writeFileSync(new URL('../src/data/fc27.json', import.meta.url), JSON.stringify({ source: existsSync(complete) ? 'valutazioni EA SPORTS FC 27 (ea.com, 21/12/2026); rose completate con Wikipedia e date di nascita da Wikidata (22/12/2026), valutazioni stimate per chi non è nel database EA' : 'EA SPORTS FC 27 ratings, ea.com, 21 Dec 2026', clubs }))
 console.log(clubs.length, 'clubs', clubs.reduce((s, c) => s + c.players.length, 0), 'players')
 for (const [lg, t] of [['ITA', 1], ['ENG', 1], ['ESP', 1], ['GER', 1], ['FRA', 1]]) console.log(lg, clubs.filter(c => c.league === lg && c.tier === t).length)
