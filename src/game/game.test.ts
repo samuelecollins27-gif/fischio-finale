@@ -39,6 +39,8 @@ describe('faces', () => {
   it('real players carry their EA id, invented ones do not', () => {
     const g = newGame(1)
     expect(g.players.find(p => p.name === 'Lautaro Martínez')!.ea).toBe(231478)
+    // not in EA's database: minus the FotMob id
+    expect(g.players.some(p => p.ea! < 0)).toBe(true)
     expect(g.players.filter(p => p.ea).length).toBe(CLUBS.flatMap(c => c.players).filter(p => p[4]).length)
   })
 
