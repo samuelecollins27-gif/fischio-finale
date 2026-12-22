@@ -12,15 +12,23 @@ export const faceUrl = (ea?: number): string | undefined => ea && withFace.has(e
 export function linkFaces(g: Game): Game {
   const old = g.players.filter(p => !p.ea)
   if (!old.length) return g
-  const byKey = new Map<string, number>()
-  // those careers only had the big five: players elsewhere would just add namesakes
-  for (const c of CLUBS.filter(c => isMajor(c.league))) {
-    for (const [name, , , born, ea] of c.players) {
-      const key = `${name}|${born}`
-      // two different people behind one key: better no face than the wrong one
-      byKey.set(key, byKey.has(key) && byKey.get(key) !== ea ? 0 : ea ?? 0)
+  // the big five and the other leagues apart: together they would just add namesakes
+  const keys = (major: boolean) => {
+    const byKey = new Map<string, number>()
+    for (const c of CLUBS.filter(c => isMajor(c.league) === major)) {
+      for (const [name, , , born, ea] of c.players) {
+        const key = `${name}|${born}`
+        // two different people behind one key: better no face than the wrong one
+        byKey.set(key, byKey.has(key) && byKey.get(key) !== ea ? 0 : ea ?? 0)
+      }
     }
+    return byKey
   }
-  for (const p of old) p.ea = byKey.get(`${p.name}|${g.season - p.age}`) ?? 0
+  const big = keys(true), rest = keys(false)
+  for (const p of old) {
+    const key = `${p.name}|${g.season - p.age}`
+    const team = g.teams[p.teamId]
+    p.ea = (!team || isMajor(team.league) ? big.get(key) ?? rest.get(key) : rest.get(key) ?? big.get(key)) ?? 0
+  }
   return g
 }

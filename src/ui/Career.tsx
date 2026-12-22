@@ -44,7 +44,7 @@ export function Career({ game, nav, onMenu }: { game: Game; nav: Nav; onMenu: ()
 
       <section className="card">
         <h2>Dati e crediti</h2>
-        <p className="hint">Rose, ruoli, età e valutazioni: {DATA_SOURCE}. Stemmi da EA SPORTS FC e Wikimedia Commons; nomi e stemmi appartengono ai rispettivi club. Valori di mercato, ingaggi e bilanci sono stime del gioco. Novantesimo è un progetto amatoriale senza scopo di lucro.</p>
+        <p className="hint">Rose, ruoli, età e valutazioni: {DATA_SOURCE}. Stemmi da EA SPORTS FC, FotMob e Wikimedia Commons; nomi e stemmi appartengono ai rispettivi club. Valori di mercato, ingaggi e bilanci sono stime del gioco. Novantesimo è un progetto amatoriale senza scopo di lucro.</p>
       </section>
     </div>
   )
