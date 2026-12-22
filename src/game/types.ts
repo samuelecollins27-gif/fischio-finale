@@ -5,7 +5,7 @@ export type Pos = 'P' | 'D' | 'C' | 'A'
 
 export interface Player {
   id: number
-  /** EA SPORTS FC player id, names the portrait; 0 for players the game invents */
+  /** EA SPORTS FC player id, or minus the FotMob id for who is not in EA's database; names the portrait; 0 for players the game invents */
   ea?: number
   name: string
   pos: Pos
@@ -156,7 +156,19 @@ export interface Finance {
 
 export type NewsKind = 'club' | 'medico' | 'mercato' | 'lega' | 'staff'
 
-export interface NewsItem { season: number; round: number; text: string; kind?: NewsKind }
+export interface NewsItem {
+  season: number
+  round: number
+  text: string
+  kind?: NewsKind
+  /** my league matches played when it came out, 0 in preseason; missing in older saves */
+  day?: number
+  /** about my club and not seen yet: lights the badge */
+  unread?: boolean
+}
+
+/** A preseason match of my club. Kept out of `fixtures`: it counts for no table and takes no round. */
+export interface Friendly { home: number; away: number; hg?: number; ag?: number }
 
 /** What the board expects this season: finish at `target` or better. */
 export interface Objective { label: string; target: number }
@@ -180,6 +192,7 @@ export interface MatchReport {
   away: number
   hg: number
   ag: number
+  friendly?: boolean
   events: { min: number; side: 0 | 1; kind: string; player: number; other?: number; text: string }[]
   stats: [SideStats, SideStats]
   /** player id, rating, side */
@@ -201,6 +214,8 @@ export interface Game {
   teams: Team[]
   players: Player[]
   fixtures: Fixture[]
+  /** this season's preseason matches, in order */
+  friendlies?: Friendly[]
   news: NewsItem[]
   history: SeasonRecord[]
   finance: Finance

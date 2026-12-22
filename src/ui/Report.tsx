@@ -37,7 +37,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
       </section>
 
       <div className="report-actions">
-        <p>Sei {pos}° in classifica. {mvp && byId.has(mvp[0]) && <>Migliore in campo: <b><PlayerLink p={byId.get(mvp[0])!} nav={nav} /></b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
+        <p>{r.friendly ? 'Amichevole precampionato: gol e cartellini non contano nelle statistiche.' : `Sei ${pos}° in classifica.`} {mvp && byId.has(mvp[0]) && <>Migliore in campo: <b><PlayerLink p={byId.get(mvp[0])!} nav={nav} /></b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
         <button className="btn-primary" onClick={onClose}>Continua <Icon name="arrow" /></button>
       </div>
 
@@ -92,7 +92,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
               ))}
             </ol>
           )}
-          <h2 className="mt">Gli altri risultati</h2>
+          {!r.friendly && <><h2 className="mt">Gli altri risultati</h2>
           <ul className="scores">
             {roundRes.map(f => (
               <li key={`${f.home}-${f.away}`}>
@@ -101,7 +101,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
                 <TeamLink team={game.teams[f.away]} nav={nav} className="sc-t" />
               </li>
             ))}
-          </ul>
+          </ul></>}
         </section>
       </div>
     </div>

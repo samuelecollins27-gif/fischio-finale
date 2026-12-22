@@ -5,6 +5,9 @@ const complete = new URL('../data/rose-complete.json', import.meta.url)
 // rose-complete.json (EA + Wikipedia, from scripts/merge-wiki.mjs) when present, else the EA export alone
 const raw = JSON.parse(readFileSync(existsSync(complete) ? complete : new URL('../data/fc27-rose.json', import.meta.url), 'utf8'))
 
+// FotMob ids of the players EA has no portrait of, from scripts/match-fotmob.py
+const fotmob = JSON.parse(readFileSync(new URL('../data/fotmob-ids.json', import.meta.url), 'utf8'))
+
 const LEAGUE = {
   'Serie A Enilive': ['ITA', 1], 'Serie BKT': ['ITA', 2],
   'Premier League': ['ENG', 1], 'EFL Championship': ['ENG', 2],
@@ -88,7 +91,7 @@ for (const [tid, name, ovr, pos, yy, eaId] of raw.rows) {
   if (!c) continue
   const y = Number(yy)
   const born = !Number.isFinite(y) ? 2000 : y > 1900 ? y : y > 40 ? 1900 + y : 2000 + y
-  c.players.push([name, ovr, pos, born, Number(eaId) || 0])
+  c.players.push([name, ovr, pos, born, Number(eaId) || -(fotmob[`${name}|${born}|${c.ea}`] ?? 0)])
 }
 for (const c of clubs) c.players.sort((a, b) => b[1] - a[1])
 clubs.sort((a, b) => a.league.localeCompare(b.league) || a.tier - b.tier || a.name.localeCompare(b.name))
