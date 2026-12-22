@@ -5,36 +5,45 @@ import { fansFor, makePlayer, marketValue, MIN_AT, teamRating, wageFor } from '.
 import { closeContracts, ensureMarket, FREE, wageBill } from './market'
 import { aiMarket } from './aimarket'
 import { news } from './news'
+import { isMajor, LEAGUES, leagueOf, type LeagueId } from './leagues'
+import { LEAGUE_ROUNDS, leagueSlot, ROUNDS, SLOTS } from './calendar'
+import { advanceCups, aggregate, honoursOf, isEuro, placesOf, rollCoefficients, startCups } from './cups'
+import { quickPlay, squads } from './quick'
 import { planFriendlies } from './friendlies'
-import { LEAGUES, leagueOf, type LeagueId } from './leagues'
 
-/** Matchdays in a season: the 24-club Championship needs 46, smaller divisions rest on some. */
-export const ROUNDS = 46
+export { ROUNDS }
 
 export interface Division { league: LeagueId; tier: 1 | 2 }
-export const DIVISIONS: Division[] = LEAGUES.flatMap(l => [{ league: l.id, tier: 1 as const }, { league: l.id, tier: 2 as const }])
-export const divName = (d: Division) => d.tier === 1 ? leagueOf(d.league).name : leagueOf(d.league).lower
+export const DIVISIONS: Division[] = LEAGUES.flatMap(l => l.lower === null ? [{ league: l.id, tier: 1 as const }] : [{ league: l.id, tier: 1 as const }, { league: l.id, tier: 2 as const }])
+export const divName = (d: Division) => d.tier === 1 ? leagueOf(d.league).name : leagueOf(d.league).lower ?? 'Seconda divisione'
 export const divKey = (d: Division) => `${d.league}${d.tier}`
 
 export const seasonLabel = (year: number) => `${year}-${String((year + 1) % 100).padStart(2, '0')}`
 
-/** Double round robin (circle method) per league, spread over the season's matchdays. */
+/** Times each pair meets: small divisions play three or four times, like the real ones. */
+export const meetings = (clubs: number) => clubs <= 10 ? 4 : clubs <= 12 ? 3 : 2
+
+/** Round robins (circle method) per division, spread over the season's league matchdays. */
 export function makeFixtures(teams: Team[], rng: Rng): Fixture[] {
   const out: Fixture[] = []
   for (const d of DIVISIONS) {
     const ids = shuffle(rng, teams.filter(t => t.league === d.league && t.tier === d.tier).map(t => t.id))
+    if (ids.length < 2) continue
+    const cycles = isMajor(d.league) ? 2 : meetings(ids.length)
     if (ids.length % 2) ids.push(-1)
     const n = ids.length
     const half = n - 1
-    const total = half * 2
-    const slot = (r: number) => Math.floor((r * ROUNDS) / total)
+    const total = half * cycles
+    const slot = (r: number) => leagueSlot(Math.floor((r * LEAGUE_ROUNDS) / total))
     for (let r = 0; r < half; r++) {
       for (let i = 0; i < n / 2; i++) {
         let home = ids[i], away = ids[n - 1 - i]
         if ((i === 0 && r % 2 === 1) || (i > 0 && i % 2 === 1)) [home, away] = [away, home]
         if (home < 0 || away < 0) continue
-        out.push({ league: d.league, tier: d.tier, round: slot(r), home, away })
-        out.push({ league: d.league, tier: d.tier, round: slot(r + half), home: away, away: home })
+        for (let c = 0; c < cycles; c++) {
+          const [x, y] = c % 2 ? [away, home] : [home, away]
+          out.push({ league: d.league, tier: d.tier, round: slot(r + c * half), home: x, away: y })
+        }
       }
       ids.splice(1, 0, ids.pop()!)
     }
@@ -71,10 +80,22 @@ export const lookup = (g: Game): Lookup => new Map(g.players.map(p => [p.id, p])
 export const roundFixtures = (g: Game, round = g.round) =>
   g.fixtures.map((f, i) => [f, i] as const).filter(([f]) => f.round === round).map(([, i]) => i)
 
+/** Matches worth simulating minute by minute; the others get a quick result in finishRound. */
+export function isLive(g: Game, f: Fixture): boolean {
+  if (f.home === g.myTeam || f.away === g.myTeam) return true
+  if (f.comp) return f.stage !== 'Q1' && f.stage !== 'Q2' && (isEuro(f.comp) || isMajor(f.league))
+  return isMajor(f.league) || f.league === g.teams[g.myTeam]?.league
+}
+
 export function startRound(g: Game): MatchState[] {
-  return roundFixtures(g).map(i => {
+  const bySquad = squads(g)
+  return roundFixtures(g).filter(i => isLive(g, g.fixtures[i])).map(i => {
     const f = g.fixtures[i]
-    return createMatch(i, g.teams[f.home], g.teams[f.away], g.players, g.myTeam)
+    const m = createMatch(i, g.teams[f.home], g.teams[f.away], [...bySquad[f.home], ...bySquad[f.away]], g.myTeam)
+    if (f.neutral) m.neutral = true
+    const agg = aggregate(g, f)
+    if (agg) m.agg = agg
+    return m
   })
 }
 
@@ -90,6 +111,13 @@ export function objectiveFor(g: Game, teamId: number): Objective {
     .sort((a, b) => b.s - a.s).map(e => e.x)
   const rank = div.indexOf(t) + 1, n = div.length
   if (t.tier === 1) {
+    if (l.lower === null) {
+      const p = placesOf(g, t.league), europe = Math.min(n - 1, Math.max(3, p.ucl + p.uclq + p.uel + p.uelq + p.uecl - 1))
+      if (rank === 1) return { label: 'Vincere il campionato', target: 1 }
+      if (rank <= europe) return { label: 'Qualificarsi alle coppe europee', target: europe }
+      const target = Math.min(n - 1, rank + 2)
+      return target >= n - 1 ? { label: 'Evitare l\'ultimo posto', target: n - 1 } : { label: `Chiudere entro il ${target}° posto`, target }
+    }
     if (rank === 1) return { label: t.league === 'ITA' ? 'Vincere lo scudetto' : `Vincere la ${l.name}`, target: 1 }
     if (rank <= 4) return { label: 'Qualificarsi alla Champions League', target: 4 }
     if (rank <= 7) return { label: 'Andare in Europa', target: 7 }
@@ -130,11 +158,23 @@ export function reportOf(g: Game, m: MatchState, home: number, away: number, rat
 /** Write the results of a played matchday into the game, then run the week: money, market, recovery. */
 export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
   const players = lookup(g)
+  const kind = SLOTS[g.round].kind
+  const livePlayed = new Set(matches.map(m => m.fixture))
+  const bySquad = squads(g)
+  const elsewhere: Fixture[] = []
+  for (const i of roundFixtures(g)) {
+    const f = g.fixtures[i]
+    if (livePlayed.has(i) || f.hg !== undefined) continue
+    quickPlay(g, f, bySquad, rng, aggregate(g, f))
+    elsewhere.push(f)
+  }
   for (const m of matches) {
     if (!m.done) playToEnd(m, rng, players)
     const f = g.fixtures[m.fixture]
     f.hg = m.sides[0].goals
     f.ag = m.sides[1].goals
+    if (m.extraFrom !== undefined) f.aet = true
+    if (m.pens) f.pens = m.pens
     // morale moves with the result
     for (const s of [0, 1] as const) {
       const t = g.teams[m.sides[s].teamId]
@@ -160,16 +200,20 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
       const got = pts > 0 ? 3 : pts === 0 ? 1 : 0
       const exp = expectedPoints(g, g.myTeam, m.sides[1 - mine].teamId, mine === 0)
       g.board = Math.max(0, Math.min(100, Math.round(g.board + (got - exp) * 3.5)))
-      g.lastReport = reportOf(g, m, f.home, f.away, ratings)
+      g.lastReport = {
+        ...reportOf(g, m, f.home, f.away, ratings),
+        ...(f.comp ? { comp: f.comp } : {}), ...(f.aet ? { aet: true } : {}), ...(f.pens ? { pens: f.pens } : {}),
+      }
     }
   }
-  // a week of rest: tired legs recover most of the way
-  for (const p of g.players) p.fitness = Math.min(100, Math.round(p.fitness + (100 - p.fitness) * 0.45 + 4))
-  const playing = new Set(matches.flatMap(m => m.sides.map(s => s.teamId)))
+  // rest until the next slot: a full week restores most of tired legs, a midweek match cuts it in half
+  const rest = restAfter(g.round)
+  for (const p of g.players) if (p.fitness < 100) p.fitness = Math.min(100, Math.round(p.fitness + (100 - p.fitness) * (1 - 0.55 ** rest) + 4 * rest))
+  const playing = new Set([...matches.flatMap(m => m.sides.map(s => s.teamId)), ...elsewhere.flatMap(f => [f.home, f.away])])
   // recovery first, so this round's bans and injuries count from the next match;
   // bans are served only by clubs that played
   for (const p of g.players) {
-    if (p.injured > 0) p.injured--
+    if (p.injured > 0 && kind === 'league') p.injured--
     if (p.suspended > 0 && playing.has(p.teamId)) p.suspended--
   }
   for (const m of matches) {
@@ -205,16 +249,30 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
     home.budget += gate
     if (home.id === g.myTeam) g.finance.gate += gate
   }
+  for (const f of elsewhere) g.teams[f.home].budget += Math.round(g.teams[f.home].fans * TICKET)
+  if (kind === 'league') week(g, rng)
+  advanceCups(g, rng)
+  g.round++
+}
+
+/** Weeks of recovery between a slot and the next one. */
+function restAfter(round: number): number {
+  if (round + 1 >= ROUNDS) return 1
+  const day = (r: number) => { const [m, d] = SLOTS[r].date.split('-').map(Number); return Date.UTC(m >= 7 ? 2026 : 2027, m - 1, d) / 86400000 }
+  return Math.min(1.5, (day(round + 1) - day(round)) / 7)
+}
+
+/** Once per league matchday: TV and sponsors in, wages out, and the clubs' market moves. */
+function week(g: Game, rng: Rng) {
   const wages = wageBill(g)
   for (const t of g.teams) {
-    const income = (t.tier === 1 ? leagueOf(t.league).tv : 200) + commercial(t)
+    const income = (t.tier === 1 ? leagueOf(t.league).tv : isMajor(t.league) ? 200 : 20) + commercial(t)
     const w = wages.get(t.id) ?? 0
     t.budget += income - w
     if (t.id === g.myTeam) { g.finance.wages += w; g.finance.gate += income }
   }
 
   aiMarket(g, rng)
-  g.round++
 }
 
 export const seasonOver = (g: Game) => g.round >= g.rounds
@@ -223,10 +281,13 @@ export const seasonOver = (g: Game) => g.round >= g.rounds
 export function endSeason(g: Game, rng: Rng): void {
   const me = g.teams[g.myTeam]
   const tables = new Map(DIVISIONS.map(d => [divKey(d), standings(g, d.league, d.tier)]))
-  const myTable = tables.get(divKey(me))!
+  const myTable = tables.get(divKey(me)) ?? []
+  const honours = honoursOf(g, new Map(LEAGUES.map(l => [l.id, tables.get(`${l.id}1`)!.map(r => r.team)])))
+  const cupWinners = g.cups.filter(c => c.winner !== undefined).map(c => [c.id, g.teams[c.winner!].name])
   g.history.push({
     season: g.season,
-    champions: Object.fromEntries(DIVISIONS.map(d => [divKey(d), g.teams[tables.get(divKey(d))![0].team].name])),
+    champions: Object.fromEntries([...DIVISIONS.filter(d => tables.get(divKey(d))!.length).map(d => [divKey(d), g.teams[tables.get(divKey(d))![0].team].name]), ...cupWinners]),
+    myCups: g.cups.filter(c => c.winner === me.id).map(c => c.id),
     myTeam: me.name, myLeague: me.league, myTier: me.tier,
     myPos: myTable.findIndex(r => r.team === me.id) + 1,
   })
@@ -236,7 +297,8 @@ export function endSeason(g: Game, rng: Rng): void {
   news(g, met ? `La società è soddisfatta: obiettivo "${g.objective.label}" raggiunto (${myPos}° posto).` : `Obiettivo "${g.objective.label}" mancato: ${myPos}° posto. La società si aspetta di più.`, 'club')
 
   for (const l of LEAGUES) {
-    const top = tables.get(`${l.id}1`)!, low = tables.get(`${l.id}2`)!
+    const top = tables.get(`${l.id}1`)!, low = tables.get(`${l.id}2`) ?? []
+    if (!top.length) continue
     // prize money: the champions get the TV money of a dozen matchdays
     for (const [t, tv] of [[top, l.tv], [low, 150]] as const) {
       t.forEach((r, i) => {
@@ -244,6 +306,11 @@ export function endSeason(g: Game, rng: Rng): void {
         g.teams[r.team].budget += prize
         if (r.team === g.myTeam) g.finance.prizes += prize
       })
+    }
+    if (l.lower === null) {
+      if (top[0].team === g.myTeam) news(g, `Campioni: ${l.name} (${l.country})!`, 'club')
+      else if (me.league === l.id) news(g, `${l.name}: campione ${g.teams[top[0].team].name}.`)
+      continue
     }
     const down = top.slice(-l.relegated).map(r => g.teams[r.team])
     const up = low.slice(0, l.relegated).map(r => g.teams[r.team])
@@ -277,14 +344,17 @@ export function endSeason(g: Game, rng: Rng): void {
   const mine = retired.filter(p => p.teamId === g.myTeam)
   if (mine.length) news(g, `Si ritirano: ${mine.map(p => p.name).join(', ')}`, 'club')
 
+  const bySquad = squads(g)
   for (const t of g.teams) {
-    t.rep = Math.round((t.rep * 2 + squadRep(g, t)) / 3)
-    fillSquad(g, t, rng)
+    t.rep = Math.round((t.rep * 2 + squadRep(bySquad[t.id], t)) / 3)
+    fillSquad(g, t, rng, bySquad[t.id])
   }
 
   g.fixtures = makeFixtures(g.teams, rng)
   g.season++
   g.round = 0
+  rollCoefficients(g)
+  startCups(g, rng, honours)
   g.finance = { gate: 0, wages: 0, transfers: 0, prizes: 0 }
   g.offers = []
   g.talks = []
@@ -296,14 +366,13 @@ export function endSeason(g: Game, rng: Rng): void {
   planFriendlies(g, rng)
 }
 
-function squadRep(g: Game, t: Team) {
-  const s = g.players.filter(p => p.teamId === t.id).map(p => p.skill).sort((a, b) => b - a).slice(0, 16)
+function squadRep(squad: Player[], t: Team) {
+  const s = squad.map(p => p.skill).sort((a, b) => b - a).slice(0, 16)
   return s.length ? s.reduce((a, b) => a + b, 0) / s.length : t.rep
 }
 
 /** Top a squad up with youngsters so every role keeps its minimum and there are at least 20 players. */
-export function fillSquad(g: Game, t: Team, rng: Rng) {
-  const squad = g.players.filter(p => p.teamId === t.id)
+export function fillSquad(g: Game, t: Team, rng: Rng, squad = g.players.filter(p => p.teamId === t.id)) {
   const level = t.rep - 10
   const want: Record<Pos, number> = { P: 2, D: MIN_AT.D + 2, C: MIN_AT.C + 2, A: MIN_AT.A + 1 }
   const have = (pos: Pos) => squad.filter(p => p.pos === pos).length

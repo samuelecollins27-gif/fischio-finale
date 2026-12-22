@@ -1,13 +1,13 @@
 import type { Game, NewsItem, NewsKind } from './types'
 
 /** Has any league match of this season been played? */
-export const seasonStarted = (g: Game) => g.fixtures.some(f => f.hg !== undefined)
+export const seasonStarted = (g: Game) => g.fixtures.some(f => !f.comp && f.hg !== undefined)
 
 /** League matches my club has played, 0 only until the season kicks off. */
 function matchday(g: Game): number {
   const me = g.teams[g.myTeam]
   if (!me || !seasonStarted(g)) return 0
-  return Math.max(1, g.fixtures.filter(f => f.hg !== undefined && f.league === me.league && f.tier === me.tier && (f.home === me.id || f.away === me.id)).length)
+  return Math.max(1, g.fixtures.filter(f => !f.comp && f.hg !== undefined && f.league === me.league && f.tier === me.tier && (f.home === me.id || f.away === me.id)).length)
 }
 
 /** Add a message to the inbox. Pass `mine` false when it isn't about my club, so it doesn't light the badge. */

@@ -3,6 +3,10 @@ import type { Nav } from '../App'
 import { money, squadOf } from '../game/market'
 import { currentLineup } from '../game/players'
 import { divName, standings, strength } from '../game/season'
+import { leagueOf } from '../game/leagues'
+import { cupName, matchLabel } from '../game/cups'
+import { slotLabel } from '../game/calendar'
+import { extraNote } from './Cups'
 import { Crest, Face, Ovr, PosTag, Results, Status, Voto } from './bits'
 import { avgRating } from './format'
 import { TeamLink } from './links'
@@ -20,6 +24,9 @@ export function TeamPanel({ game, id, nav }: { game: Game; id: number; nav: Nav 
   const table = standings(game, t.league, t.tier)
   const pos = table.findIndex(r => r.team === id)
   const row = table[pos]
+  const league = leagueOf(t.league)
+  // two countries can call their league the same
+  const div = league.lower === null ? `${divName(t)} (${league.country})` : divName(t)
   const all = game.fixtures.filter(f => f.home === id || f.away === id).sort((a, b) => a.round - b.round)
   const played = all.filter(f => f.hg !== undefined)
   const next = all.filter(f => f.hg === undefined)
@@ -30,12 +37,13 @@ export function TeamPanel({ game, id, nav }: { game: Game; id: number; nav: Nav 
   const match = (f: Fixture) => {
     const home = f.home === id
     const [gf, ga] = home ? [f.hg, f.ag] : [f.ag, f.hg]
-    const res = gf === undefined || ga === undefined ? null : gf > ga ? 'V' : gf < ga ? 'P' : 'N'
+    const won = f.pens && (f.pens[0] > f.pens[1]) === home
+    const res = gf === undefined || ga === undefined ? null : gf > ga || won ? 'V' : gf < ga || f.pens ? 'P' : 'N'
     return (
       <li key={f.round}>
-        <span className={`fx-ha ${home ? 'h' : 'a'}`} title={home ? 'In casa' : 'In trasferta'}>{home ? 'C' : 'T'}</span>
-        <TeamLink team={game.teams[home ? f.away : f.home]} nav={nav} size={22} />
-        {res ? <><b>{f.hg} – {f.ag}</b><Results list={[res]} /></> : <small>da giocare</small>}
+        <span className={`fx-ha ${home ? 'h' : 'a'}`} title={f.neutral ? 'Campo neutro' : home ? 'In casa' : 'In trasferta'}>{f.neutral ? 'N' : home ? 'C' : 'T'}</span>
+        <TeamLink team={game.teams[home ? f.away : f.home]} nav={nav} size={22} className="fx-opp"><span>{game.teams[home ? f.away : f.home].name}{f.comp && <small title={matchLabel(f)}>{cupName(f.comp)}{extraNote(f) && `, ${extraNote(f)}`}</small>}</span></TeamLink>
+        {res ? <><b>{f.hg} – {f.ag}</b><Results list={[res]} /></> : <small>{slotLabel(f.round, game.season)}</small>}
       </li>
     )
   }
@@ -47,7 +55,7 @@ export function TeamPanel({ game, id, nav }: { game: Game; id: number; nav: Nav 
         <Crest team={t} size={84} />
         <div>
           <h2>{t.name}</h2>
-          <p>{row.p > 0 ? `${pos + 1}° in ${divName(t)}, ${row.pts} punti` : divName(t)}</p>
+          <p>{row.p > 0 ? `${pos + 1}° in ${div}, ${row.pts} punti` : div}</p>
           {row.form.length > 0 && <p className="tp-form"><Results list={row.form.slice(-5)} /></p>}
         </div>
       </header>

@@ -1,7 +1,7 @@
 # Novantesimo
 
-Un gioco manageriale di calcio leggero, nel browser: scegli un club dei cinque grandi campionati europei, fai mercato
-prepara la partita e seguila minuto per minuto.
+Un gioco manageriale di calcio leggero, nel browser: scegli un club di una delle 53 prime divisioni d'Europa, fai mercato,
+prepara la partita e seguila minuto per minuto, tra campionato, coppa nazionale e coppe europee.
 
 Squadre e giocatori sono veri: Serie A, Premier League, LaLiga, Bundesliga e Ligue 1 della stagione 2026-27, con le
 rispettive serie cadette (198 club, circa 6.000 giocatori). Ruoli, età e overall vengono dalle valutazioni di
@@ -10,6 +10,11 @@ su Wikipedia e le date di nascita di Wikidata (CC BY-SA, 22 dicembre 2026): chi 
 stimato dal livello della sua squadra e dall'età (`scripts/wiki-harvest.browser.js`, poi `scripts/merge-wiki.mjs` e
 `scripts/import-fc27.mjs`). Valori di mercato, ingaggi e bilanci sono stime del gioco. Gli stemmi vengono da EA SPORTS FC e, per Inter, Milan e
 Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un progetto amatoriale senza scopo di lucro.
+
+Le altre 48 prime divisioni d'Europa (tutte quelle dei Paesi ammessi alle coppe UEFA, 623 club e circa 17.000 giocatori)
+hanno la carta EA dove esiste, 213 club; gli altri vengono da Wikipedia e Wikidata, con overall stimati dal ranking UEFA del
+Paese, dalla posizione del club nell'ultima stagione e dall'età. Andorra e San Marino usano l'elenco dei club del 2025-26.
+Champions, Europa e Conference League partono con le vere partecipanti del 2026-27.
 
 ## Come si gioca
 
@@ -26,7 +31,11 @@ Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un proget
 - **Partita**: tutte le partite del turno si giocano insieme, minuto per minuto, sul tabellone a matrice di punti. Cronaca,
   statistiche live (possesso, tiri, xG, angoli, falli, cartellini), voti live, grafico dell'andamento, cambi, scambi di
   posizione, modulo, pressing e atteggiamento in corsa. Alla fine pagelle, migliore in campo e altri risultati.
-- **Classifiche, calendario, mercato, finanze, notizie**: dieci campionati in parallelo con promozioni e retrocessioni,
+- **Coppe**: coppa nazionale e supercoppa in ogni Paese (in Inghilterra anche la League Cup), Champions, Europa e Conference
+  League con fase campionato a 36, playoff e tabellone, Supercoppa UEFA. Supplementari e rigori. Dalla seconda stagione i posti
+  dipendono dalle classifiche e dal ranking UEFA, che si aggiorna con i risultati, e si passa dalle qualificazioni estive.
+- **Classifiche, calendario, mercato, finanze, notizie**: 58 campionati in parallelo, con promozioni e retrocessioni nei cinque
+  Paesi che hanno anche la serie cadetta,
   marcatori, assist e medie voto; bilancio; messaggi di direzione, staff, medico e mercato.
 - **Mercato**: finestra estiva e invernale. Per chi non è in lista non c'è un prezzo: si manda un'offerta e il club accetta,
   rilancia o rifiuta, finché ha pazienza; poi si tratta ingaggio e durata con il giocatore, che può non voler venire. Chi è in
@@ -55,6 +64,10 @@ Il codice del gioco è in `src/game/` (senza React, testato con Vitest); l'inter
 `data/fc27-rose.json` è l'export delle valutazioni FC 27 (per ogni giocatore: club, nome, overall, ruolo, anno di nascita).
 `node scripts/import-fc27.mjs` lo trasforma in `src/data/fc27.json`, che il gioco carica. Nomi italiani, sigle e colori
 dei club sono nello script.
+
+Gli altri campionati: `scripts/harvest-europe.py` raccoglie club e rose in `data/europa.json`, `scripts/build-europe.py` li
+trasforma in `src/data/world.json` e `src/data/euro2026.json`, `scripts/fetch-crests.py` scarica gli stemmi che mancano (chi
+non ne ha uno usa uno scudo con i colori sociali).
 
 I ritratti dei giocatori vengono da EA SPORTS FC e, per chi lì non ce l'ha, da FotMob; stanno in `public/faces/<id>.webp`
 (l'id è negativo per chi ha solo quello di FotMob). Dopo aver cambiato le rose: `python3 scripts/match-fotmob.py` cerca su

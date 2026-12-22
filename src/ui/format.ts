@@ -10,4 +10,4 @@ export const avgRating = (p: Player) => p.rN ? Math.round((p.rSum / p.rN) * 100)
 
 export const NEWS_FROM: Record<NewsKind, string> = { club: 'Direzione', medico: 'Staff medico', mercato: 'Mercato', lega: 'Lega', staff: 'Staff tecnico' }
 
-export const EV_ICON: Record<EventKind, string> = { goal: '●', save: '◧', miss: '↗', yellow: '▮', red: '▮', injury: '+', sub: '⇄', half: '‖', tactic: '◆' }
+export const EV_ICON: Record<EventKind, string> = { goal: '●', save: '◧', miss: '↗', yellow: '▮', red: '▮', injury: '+', sub: '⇄', half: '‖', tactic: '◆', pen: '◎' }

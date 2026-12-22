@@ -25,6 +25,8 @@ describe('names in a text', () => {
       .toEqual([{ text: t.name, ref: T(t.id) }, { text: a.name, ref: P(a.id) }])
     b.name = a.name
     expect(linkify(`${a.name} rinnova`, gameNames(g)).some(x => typeof x !== 'string' && x.ref.id === a.id)).toBe(false)
-    for (const x of g.teams) expect(linkify(x.name, ix)).toEqual([{ text: x.name, ref: T(x.id) }])
+    const same = (n: string) => g.teams.filter(x => x.name === n).length > 1
+    expect(linkify('Fuori dalla Europa League', ix)).toEqual(['Fuori dalla Europa League'])
+    for (const x of g.teams) if (!same(x.name)) expect(linkify(x.name, ix)).toEqual([{ text: x.name, ref: T(x.id) }])
   })
 })

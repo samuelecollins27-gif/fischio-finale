@@ -1,6 +1,6 @@
 import type { Formation, Player, Pos, Team } from './types'
 import { int, pick, type Rng } from './rng'
-import { NAMES } from './names'
+import { NAMES, namesFor } from './names'
 import type { LeagueId } from './leagues'
 import { available } from './tactics'
 
@@ -23,7 +23,7 @@ export function roundMoney(k: number): number {
 }
 
 export function playerName(rng: Rng, league: LeagueId): string {
-  const pool = rng() < 0.35 ? NAMES.INT : NAMES[league]
+  const pool = rng() < 0.35 ? NAMES.INT : namesFor(league)
   return `${pick(rng, pool.first)[0]}. ${pick(rng, pool.last)}`
 }
 

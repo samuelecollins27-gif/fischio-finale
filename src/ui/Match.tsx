@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Formation, Game, Mentality, Player, Pressing } from '../game/types'
+import type { Fixture, Formation, Game, Mentality, Player, Pressing } from '../game/types'
 import type { Nav } from '../App'
-import { moveTo, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
+import { moveTo, clockOf, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
+import { cupName, matchLabel } from '../game/cups'
 import { finishFriendly, nextFriendly, startFriendly } from '../game/friendlies'
 import { Bar, Face, Fit, OtherRoles, Ovr, PosTag, Voto } from './bits'
 import { FORMATIONS } from '../game/players'
@@ -54,9 +55,13 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
   const meT = game.teams[game.myTeam]
   const others = ms.filter(m => m !== mine)
   const inDiv = (m: MatchState, d: { league: string; tier: number }) => { const f = game.fixtures[m.fixture]; return f.league === d.league && f.tier === d.tier }
-  const sameDiv = others.filter(m => inDiv(m, meT))
-  const otherDivs = DIVISIONS.filter(d => !(d.league === meT.league && d.tier === meT.tier))
-    .map(d => ({ d, list: others.filter(m => inDiv(m, d)) })).filter(x => x.list.length)
+  const fx: Partial<Fixture> = friendly ? {} : game.fixtures[mine.fixture]
+  const comp = (m: MatchState) => game.fixtures[m.fixture].comp
+  const sameDiv = others.filter(m => fx.comp ? comp(m) === fx.comp : inDiv(m, meT))
+  const otherDivs = [
+    ...DIVISIONS.filter(d => fx.comp || !(d.league === meT.league && d.tier === meT.tier)).map(d => ({ key: divKey(d), name: divName(d), list: others.filter(m => inDiv(m, d)) })),
+    ...[...new Set(others.map(comp))].filter(c => c && c !== fx.comp).map(c => ({ key: c!, name: cupName(c!), list: others.filter(m => comp(m) === c) })),
+  ].filter(x => x.list.length)
 
   useEffect(() => {
     if (phase !== 'run') return
@@ -120,7 +125,7 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
   if (spot) benchList.sort((x, y) => y.skill * fitOf(y, spot) - x.skill * fitOf(x, spot))
 
   const [h, a] = mine.sides.map(x => game.teams[x.teamId])
-  const clock = phase === 'pre' ? '00' : mine.minute > 90 ? `90+${mine.minute - 90}` : String(mine.minute).padStart(2, '0')
+  const clock = phase === 'pre' ? '00' : mine.extraFrom !== undefined ? String(Math.min(120, clockOf(mine))) : mine.minute > 90 ? `90+${mine.minute - 90}` : String(mine.minute).padStart(2, '0')
   const [ph, pa] = possession(mine)
   const st = [mine.sides[0].stats, mine.sides[1].stats]
   const live6 = (sd: 0 | 1, id: number) => Math.max(3.5, Math.min(10, Math.round((mine.sides[sd].rt[id] ?? 6) * 2) / 2))
@@ -137,8 +142,9 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
           <div className="led-board big" key={flash}>
             <span className="led-txt">{mine.sides[0].goals}</span><span className="led-sep">-</span><span className="led-txt">{mine.sides[1].goals}</span>
           </div>
+          {(fx.comp || mine.pens) && <span className="sb-comp">{mine.pens ? `${mine.pens[0]} – ${mine.pens[1]} ai rigori` : matchLabel(fx as Fixture)}{mine.agg && fx.leg === 2 && ` · totale ${mine.sides[0].goals + mine.agg[0]} – ${mine.sides[1].goals + mine.agg[1]}`}</span>}
           <div className="sb-clock"><span className="led-board clock"><span className="led-txt">{clock}'</span></span>
-            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : 'In corso'}{friendly && ', amichevole'}</span>
+            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : mine.extraFrom !== undefined ? 'Supplementari' : 'In corso'}{friendly && ', amichevole'}</span>
           </div>
         </div>
         <div className="sb-team">
@@ -265,11 +271,11 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
           </section>
 
           {!friendly && <section className="card scores-card">
-            <h2>{divName(meT)}</h2>
+            <h2>{fx.comp ? cupName(fx.comp) : divName(meT)}</h2>
             <Scores list={sameDiv} game={game} nav={nav} />
-            {otherDivs.map(({ d, list }) => (
-              <details key={divKey(d)}>
-                <summary>{divName(d)}</summary>
+            {otherDivs.map(({ key, name, list }) => (
+              <details key={key}>
+                <summary>{name}</summary>
                 <Scores list={list} game={game} nav={nav} />
               </details>
             ))}

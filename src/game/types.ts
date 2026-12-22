@@ -127,24 +127,65 @@ export interface Team {
 export type Formation = '4-4-2' | '4-3-3' | '4-2-3-1' | '3-5-2' | '5-3-2' | '4-5-1' | '3-4-3'
   | '4-3-1-2' | '4-1-4-1' | '3-4-2-1'
 
+/** 'UCL', 'UEL', 'UECL', 'USC' (UEFA Super Cup), or a country code with '-CUP', '-LC' (league cup), '-SC' (super cup) */
+export type CompId = string
+
 export interface Fixture {
-  league: LeagueId
-  tier: 1 | 2
+  /** 'EUR' for European cups */
+  league: LeagueId | 'EUR'
+  /** 0 for cup matches */
+  tier: 0 | 1 | 2
+  /** calendar slot, see calendar.ts */
   round: number
   home: number
   away: number
   hg?: number
   ag?: number
+  /** cup matches only */
+  comp?: CompId
+  stage?: string
+  /** 2 when the tie is decided here and the first leg's goals count: [home side's, away side's] */
+  leg?: 1 | 2
+  /** single match that needs a winner */
+  ko?: boolean
+  neutral?: boolean
+  /** decided after extra time */
+  aet?: boolean
+  pens?: [number, number]
+}
+
+export interface Tie {
+  /** a hosts the first leg (or the only match) */
+  a: number
+  b: number
+  /** indexes into game.fixtures */
+  fx: number[]
+  winner?: number
+}
+
+export interface CupRound { stage: string; ties: Tie[]; /** qualifying path */ path?: string }
+
+export interface Cup {
+  id: CompId
+  /** everyone who took part, strongest first */
+  teams: number[]
+  /** still in, waiting for the next draw */
+  alive: number[]
+  rounds: CupRound[]
+  winner?: number
+  runnerUp?: number
 }
 
 export interface SeasonRecord {
   season: number
-  /** champion of each division, keyed like 'ITA1', 'ENG2' */
+  /** champion of each division, keyed like 'ITA1', 'ENG2', and of each cup, keyed by its id */
   champions: Record<string, string>
   myTeam: string
   myLeague: LeagueId
   myTier: 1 | 2
   myPos: number
+  /** cups won by the manager, by id */
+  myCups?: string[]
 }
 
 export interface Finance {
@@ -192,6 +233,9 @@ export interface MatchReport {
   away: number
   hg: number
   ag: number
+  comp?: CompId
+  aet?: boolean
+  pens?: [number, number]
   friendly?: boolean
   events: { min: number; side: 0 | 1; kind: string; player: number; other?: number; text: string }[]
   stats: [SideStats, SideStats]
@@ -201,13 +245,13 @@ export interface MatchReport {
 }
 
 export interface Game {
-  version: 3
+  version: 4
   /** career id */
   id: string
   created: number
   manager: string
   season: number
-  /** next round to play, 0-based */
+  /** next calendar slot to play, 0-based (see calendar.ts) */
   round: number
   rounds: number
   myTeam: number
@@ -231,4 +275,11 @@ export interface Game {
   /** board confidence 0–100 */
   board: number
   lastReport: MatchReport | null
+  cups: Cup[]
+  /** clubs waiting in each European qualifying path */
+  euroPools: Record<string, number[]>
+  /** association coefficients; a fifth of the old value makes way for each new season */
+  coeff: Record<string, number>
+  /** points earned in Europe this season, per association */
+  euroPoints: Record<string, number>
 }

@@ -1,9 +1,12 @@
-import type { Game } from '../game/types'
+import type { Fixture, Game } from '../game/types'
 import type { Nav } from '../App'
 import { squadOf } from '../game/market'
 import { myFixture, standings, strength } from '../game/season'
 import { nextFriendly } from '../game/friendlies'
 import { leagueOf } from '../game/leagues'
+import { matchLabel } from '../game/cups'
+import { slotLabel } from '../game/calendar'
+import { extraNote } from './Cups'
 import { available } from '../game/players'
 import { formOf } from '../game/engine'
 import { Bar, Crest, Face, Fit, Ovr, PosTag, Results, Status, Voto } from './bits'
@@ -43,13 +46,14 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
         {f ? (() => {
           const home = game.teams[f.home], away = game.teams[f.away]
           const opp = f.home === me.id ? away : home
+          const official = friendly ? undefined : f as Fixture
           const oppRow = table.find(r => r.team === opp.id)
           const meRow = table[myRow]
           return (
             <>
               <header className="next-head">
                 <span>{friendly ? `Amichevole ${friendlies.indexOf(friendly) + 1} di ${friendlies.length}` : 'Prossima partita'}</span>
-                <span>{f.home === me.id ? 'In casa' : 'In trasferta'}, {friendly ? 'precampionato' : me.tier === 1 ? l.name : l.lower}</span>
+                <span>{friendly ? 'Precampionato' : `${official!.comp ? matchLabel(official!) : me.tier === 1 ? l.name : l.lower}, ${slotLabel(official!.round, game.season)}`}, {!friendly && official!.neutral ? 'campo neutro' : f.home === me.id ? 'in casa' : 'in trasferta'}</span>
               </header>
               <div className="next-teams">
                 <TeamLink team={home} nav={nav} size={84} className="nt"><b>{home.name}</b></TeamLink>
@@ -73,9 +77,9 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
           )
         })() : (
           <div className="rest">
-            <h2>Turno di riposo</h2>
-            <p>La tua squadra non gioca in questo turno: gli altri vanno in campo e i tuoi recuperano energie.</p>
-            <button className="btn-primary" onClick={nav.play}>Simula il turno <Icon name="arrow" /></button>
+            <h2>Oggi non giochi</h2>
+            <p>Gli altri vanno in campo e i tuoi recuperano energie. Si passa alla tua prossima partita, con i risultati di tutti i turni in mezzo.</p>
+            <button className="btn-primary" onClick={nav.play}>Vai alla prossima partita <Icon name="arrow" /></button>
           </div>
         )}
       </section>
@@ -89,7 +93,8 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
               <div className="led-board"><span className="led-txt">{lastPlayed.hg}</span><span className="led-sep">-</span><span className="led-txt">{lastPlayed.ag}</span></div>
               <Crest team={game.teams[lastPlayed.away]} size={40} />
             </div>
-            <p className="last-names"><TeamLink team={game.teams[lastPlayed.home]} nav={nav} /> – <TeamLink team={game.teams[lastPlayed.away]} nav={nav} /></p>
+            <p className="last-names"><TeamLink team={game.teams[lastPlayed.home]} nav={nav} /> – <TeamLink team={game.teams[lastPlayed.away]} nav={nav} />{extraNote(lastPlayed) && ` (${extraNote(lastPlayed)})`}</p>
+            {lastPlayed.comp && <p className="hint">{matchLabel(lastPlayed)}</p>}
             {rep && rep.home === lastPlayed.home && rep.away === lastPlayed.away && (
               <button className="btn-quiet full" onClick={nav.report}>Pagelle e statistiche</button>
             )}

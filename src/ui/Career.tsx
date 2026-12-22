@@ -1,14 +1,15 @@
 import type { Game } from '../game/types'
 import type { Nav } from '../App'
 import { download, persistent } from '../save'
-import { LEAGUES, leagueOf } from '../game/leagues'
+import { leagueOf, MAJORS } from '../game/leagues'
+import { cupName } from '../game/cups'
 import { seasonLabel } from '../game/season'
 import { DATA_SOURCE } from '../game/generate'
 import { Icon } from './icons'
 import { TeamLink } from './links'
 
 export function Career({ game, nav, onMenu }: { game: Game; nav: Nav; onMenu: () => void }) {
-  const club = (name: string) => { const t = game.teams.find(x => x.name === name); return t ? <TeamLink team={t} nav={nav} /> : name }
+  const club = (name: string) => { const t = game.teams.filter(x => x.name === name); return t.length === 1 ? <TeamLink team={t[0]} nav={nav} /> : name }
   return (
     <div className="career-page">
       <section className="card">
@@ -26,13 +27,13 @@ export function Career({ game, nav, onMenu }: { game: Game; nav: Nav; onMenu: ()
         {game.history.length === 0 ? <p className="empty">Si scrive a fine stagione.</p> : (
           <div className="table-wrap">
             <table className="grid">
-              <thead><tr><th className="l">Stagione</th><th className="l">Tu</th>{LEAGUES.map(l => <th key={l.id} className="l hide-m">{l.name}</th>)}</tr></thead>
+              <thead><tr><th className="l">Stagione</th><th className="l">Tu</th>{MAJORS.map(l => <th key={l.id} className="l hide-m">{l.name}</th>)}<th className="l hide-m">Champions</th></tr></thead>
               <tbody>
                 {[...game.history].reverse().map(h => (
                   <tr key={h.season}>
                     <td className="l">{seasonLabel(h.season)}</td>
-                    <td className="l">{club(h.myTeam)}, {h.myPos}° in {h.myTier === 1 ? leagueOf(h.myLeague).name : leagueOf(h.myLeague).lower}</td>
-                    {LEAGUES.map(l => <td key={l.id} className="l hide-m">{club(h.champions[`${l.id}1`])}</td>)}
+                    <td className="l">{club(h.myTeam)}, {h.myPos}° in {h.myTier === 1 ? leagueOf(h.myLeague).name : leagueOf(h.myLeague).lower}{!!h.myCups?.length && <small> · {h.myCups.map(cupName).join(', ')}</small>}</td>
+                    {MAJORS.map(l => <td key={l.id} className="l hide-m">{club(h.champions[`${l.id}1`])}</td>)}<td className="l hide-m">{h.champions.UCL ? club(h.champions.UCL) : '–'}</td>
                   </tr>
                 ))}
               </tbody>
