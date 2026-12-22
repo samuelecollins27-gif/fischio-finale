@@ -277,7 +277,7 @@ export function endSeason(g: Game, rng: Rng): void {
   g.round = 0
   g.finance = { gate: 0, wages: 0, transfers: 0, prizes: 0 }
   g.offers = []
-  for (const t of g.teams) { t.lineup = []; t.morale = 60 }
+  for (const t of g.teams) { t.lineup = []; t.bench = []; t.morale = 60 }
   g.objective = objectiveFor(g, g.myTeam)
   g.lastReport = null
   news(g, `Inizia la stagione ${seasonLabel(g.season)}. Obiettivo della società: ${g.objective.label.toLowerCase()}.`, 'club')

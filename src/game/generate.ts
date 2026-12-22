@@ -35,7 +35,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
       id: teams.length, ea: c.ea, name: c.name, short: c.short, league: c.league, tier: c.tier, rep, colors: c.colors,
       budget: budgetFor(rep), fans: fansFor(rep, c.tier),
       formation: '4-4-2', mentality: 'equilibrata', morale: 60,
-      lineup: [],
+      lineup: [], bench: [],
     }
     teams.push(team)
     for (const [name, skill, ea, born] of c.players) {

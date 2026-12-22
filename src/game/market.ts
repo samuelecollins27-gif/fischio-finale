@@ -27,7 +27,7 @@ function move(g: Game, p: Player, to: number, fee: number) {
   g.teams[to].budget -= fee
   if (p.teamId === g.myTeam) g.finance.transfers += fee
   if (to === g.myTeam) g.finance.transfers -= fee
-  for (const t of [g.teams[p.teamId], g.teams[to]]) t.lineup = t.lineup.filter(id => id !== p.id)
+  for (const t of [g.teams[p.teamId], g.teams[to]]) t.lineup = t.lineup.map(id => id === p.id ? -1 : id)
   p.teamId = to
   p.forSale = false
   g.offers = g.offers.filter(o => o.playerId !== p.id)

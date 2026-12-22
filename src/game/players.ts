@@ -2,6 +2,7 @@ import type { Formation, Player, Pos, Team } from './types'
 import { int, pick, type Rng } from './rng'
 import { NAMES } from './names'
 import type { LeagueId } from './leagues'
+import { available } from './tactics'
 
 /** Market value in k€: steep in skill (a 90 is worth ~80 M€, a 65 ~2 M€), best at 23–28. */
 export function marketValue(skill: number, age: number): number {
@@ -49,39 +50,16 @@ export function shape(f: Formation): Record<Pos, number> {
   return { P: 1, D: d, C: c, A: a }
 }
 
-export const available = (p: Player) => p.injured === 0 && p.suspended === 0
+export { autoLineup, available, currentLineup, pickScore } from './tactics'
 
-/** Selection score: skill, with tired players rested (below 85% condition they lose ground fast). */
-export const pickScore = (p: Player) => p.skill * (p.fitness >= 85 ? 1 : Math.pow(p.fitness / 85, 2))
-
-/** Best eleven for a formation; fills a hole with the best player left from another role. */
-export function autoLineup(squad: Player[], f: Formation): number[] {
-  const need = shape(f)
-  const pool = squad.filter(available).sort((a, b) => pickScore(b) - pickScore(a))
-  const chosen: Player[] = []
-  for (const pos of ['P', 'D', 'C', 'A'] as Pos[]) {
-    chosen.push(...pool.filter(p => p.pos === pos).slice(0, need[pos]))
-  }
-  for (const p of pool) {
-    if (chosen.length >= 11) break
-    if (!chosen.includes(p)) chosen.push(p)
-  }
-  return chosen.map(p => p.id)
-}
-
-/** The team's lineup if still valid (11 available players), else the automatic one. */
-export function currentLineup(team: Team, squad: Player[]): number[] {
-  const byId = new Map(squad.map(p => [p.id, p]))
-  const ok = team.lineup.length === 11 && team.lineup.every(id => { const p = byId.get(id); return p && available(p) })
-  return ok ? team.lineup : autoLineup(squad, team.formation)
-}
-
-export const FORMATIONS: Formation[] = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '5-3-2', '4-5-1', '3-4-3']
+export const FORMATIONS: Formation[] = ['4-4-2', '4-3-3', '4-2-3-1', '3-5-2', '5-3-2', '4-5-1', '3-4-3', '4-3-1-2', '4-1-4-1', '3-4-2-1']
+/** What the other clubs choose from. */
+const COMMON = FORMATIONS.slice(0, 7)
 
 /** The formation whose best eleven has the highest average skill. */
 export function bestFormation(squad: Player[]): Formation {
   let best: Formation = '4-4-2', score = -1
-  for (const f of FORMATIONS) {
+  for (const f of COMMON) {
     const s = teamRating(squad, f) + (f === '4-3-3' || f === '4-2-3-1' || f === '4-4-2' ? 0.3 : 0)
     if (s > score) { score = s; best = f }
   }
