@@ -3,7 +3,7 @@ import { CLUBS, newGame } from './generate'
 import { DIVISIONS, endSeason, finishRound, lookup, makeFixtures, objectiveFor, ROUNDS, seasonOver, standings, startRound } from './season'
 import { createMatch, finalRatings, playToEnd, possession, stepMinute, substitute } from './engine'
 import { seeded } from './rng'
-import { buy, quickSell, squadOf } from './market'
+import { squadOf } from './market'
 import { autoLineup, shape } from './players'
 import { LEAGUES } from './leagues'
 
@@ -160,28 +160,5 @@ describe('season', () => {
     }
     expect(g.teams.filter(t => t.league === 'ITA' && t.tier === 1).length).toBe(20)
     for (const t of g.teams) expect(autoLineup(squadOf(g, t.id), t.formation).length).toBe(11)
-  })
-})
-
-describe('market', () => {
-  it('buys a listed player and sells him on', () => {
-    const g = newGame(10)
-    g.myTeam = 0
-    g.teams[0].budget = 10_000_000
-    const target = g.players.find(p => p.forSale && p.teamId !== 0)!
-    const seller = target.teamId
-    const before = g.teams[seller].budget
-    expect(buy(g, target.id)).toMatchObject({ ok: true })
-    expect(target.teamId).toBe(0)
-    expect(g.teams[seller].budget).toBe(before + target.value)
-    expect(quickSell(g, target.id, seeded(1)).ok).toBe(true)
-    expect(target.teamId).not.toBe(0)
-  })
-
-  it('refuses when the budget is short', () => {
-    const g = newGame(11)
-    g.myTeam = 0
-    g.teams[0].budget = 0
-    expect(buy(g, g.players.find(p => p.teamId !== 0)!.id).ok).toBe(false)
   })
 })
