@@ -124,6 +124,9 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
   const benchList = side.bench.map(id => players.get(id)!)
   if (spot) benchList.sort((x, y) => y.skill * fitOf(y, spot) - x.skill * fitOf(x, spot))
 
+  // on a phone the match controls are a bar at the bottom: there this one sits with the team
+  const helper = (cls: string) => <label className={`check ${cls}`}><input type="checkbox" checked={assistant} onChange={e => setAssistant(e.target.checked)} /> Il vice gestisce cambi e infortuni</label>
+
   const [h, a] = mine.sides.map(x => game.teams[x.teamId])
   const clock = phase === 'pre' ? '00' : mine.extraFrom !== undefined ? String(Math.min(120, clockOf(mine))) : mine.minute > 90 ? `90+${mine.minute - 90}` : String(mine.minute).padStart(2, '0')
   const [ph, pa] = possession(mine)
@@ -132,7 +135,7 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
   const find = (id: number) => players.get(id)
 
   return (
-    <div className="match">
+    <div className={`match ${phase === 'pre' ? '' : 'playing'}`}>
       <section className="scoreboard" aria-live="polite">
         <div className="sb-team">
           <TeamLink team={h} nav={nav} size={64} className="nt"><b>{h.name}</b></TeamLink>
@@ -167,7 +170,7 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
               ))}
             </div>
             <button className="btn-quiet" onClick={skipToEnd}><Icon name="ffwd" /> Vai al risultato</button>
-            <label className="check"><input type="checkbox" checked={assistant} onChange={e => setAssistant(e.target.checked)} /> Il vice gestisce cambi e infortuni</label>
+            {helper(phase === 'pre' ? '' : 'hide-s')}
           </>
         )}
         {phase === 'pre' && <button className="btn-quiet" onClick={() => nav.go('tactics')}><Icon name="tactics" /> Cambia formazione</button>}
@@ -233,6 +236,7 @@ export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onD
                 </button>
               ))}
             </div>
+            {live && helper('show-s')}
             <div className="live-opts">
               <label>Modulo
                 <select value={side.formation} disabled={!live} onChange={e => { setFormation(mine, s, e.target.value as Formation, players); setOutPick(null); redraw() }}>

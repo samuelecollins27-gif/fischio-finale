@@ -39,6 +39,21 @@ export function PosTag({ pos, role }: { pos: Pos; role?: string }) {
   return <span className={`pos pos-${pos}`} title={POS_NAME[pos]}>{role ?? pos}</span>
 }
 
+const POS_FILTER: [Pos | '', string, string][] = [['', 'Tutti', 'Tutti'], ['P', 'Portieri', 'Por'], ['D', 'Difensori', 'Dif'], ['C', 'Centrocampisti', 'Cen'], ['A', 'Attaccanti', 'Att']]
+
+/** Pick a department; on a phone the labels are short so all five fit in a row. */
+export function PosFilter({ value, onChange, label }: { value: Pos | ''; onChange: (p: Pos | '') => void; label: string }) {
+  return (
+    <div className="chips pos-filter" role="radiogroup" aria-label={label}>
+      {POS_FILTER.map(([k, long, short]) => (
+        <button key={k || 'all'} role="radio" aria-checked={value === k} aria-label={long} className={value === k ? 'on' : ''} onClick={() => onChange(k)}>
+          <span className="hide-s">{long}</span><span className="show-s">{short}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** The other roles he can fill, small, next to the main one. */
 export function OtherRoles({ p }: { p: Player }) {
   const list = otherRoles(p)

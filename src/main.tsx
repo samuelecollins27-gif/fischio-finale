@@ -7,6 +7,7 @@ import '@fontsource/barlow/400.css'
 import '@fontsource/barlow/500.css'
 import '@fontsource/barlow/600.css'
 import './index.css'
+import './mobile.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

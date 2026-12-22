@@ -1,0 +1,176 @@
+/* Phones and small tablets. Loaded after index.css, so these rules win over the ones there. */
+.show-s, .more-overlay { display: none; }
+.lg { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.bar-title > div { min-width: 0; }
+.continue { flex: none; }
+/* the page behind an open panel stays put */
+html:has(.overlay), html:has(.more-overlay) { overflow: hidden; }
+.drawer, .more { overscroll-behavior: contain; }
+
+@media (max-width: 900px) {
+  :root {
+    --tabbar: 60px;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app, .menu, body { min-height: 100dvh; }
+  button, select, summary, label { touch-action: manipulation; }
+  .pitch .token { touch-action: none; }
+  .tp-pitch .token { touch-action: auto; }
+  span.show-s { display: inline; }
+  small.show-s { display: block; }
+  .btn-quiet.show-s, .check.show-s { display: inline-flex; }
+
+  /* iPhone zooms the page into any field with text under 16px */
+  select, input:not([type='checkbox']):not([type='range']), .chips select, .live-opts select { font-size: 16px; }
+  .big-input { font-size: 1.5rem !important; }
+
+  /* room for a finger */
+  .chips button, .chips select { min-height: 38px; }
+  .seg button { min-height: 40px; }
+  .btn-primary, .btn-quiet, .btn-danger { min-height: 44px; }
+  .btn-primary.small, .btn-quiet.small, .btn-danger.small { min-height: 38px; }
+  .icon-btn { width: 42px; height: 42px; }
+  .bench-list li .info-btn { width: 38px; height: 38px; }
+  .bar-crest { width: 40px; height: 44px; flex: none; }
+  .check { min-height: 38px; }
+  .check input { width: 20px; height: 20px; }
+  .card-head .link { padding: 8px 0 8px 12px; margin: -8px 0; }
+  .scores li { padding: 3px 0; }
+  .scores .tl { min-height: 34px; }
+  .amount input[type='range'] { height: 32px; margin: 0; }
+
+  /* shell */
+  .bar { padding: calc(8px + var(--safe-t)) calc(14px + var(--safe-r)) 8px calc(14px + var(--safe-l)); gap: 12px; }
+  .bar-title { gap: 8px; }
+  .page { padding: 14px calc(14px + var(--safe-r)) calc(var(--tabbar) + 24px + var(--safe-b)) calc(14px + var(--safe-l)); }
+  .card { padding: 14px; }
+  .card.flush { padding: 0; }
+  .tabbar { overflow: visible; padding: 0 var(--safe-r) var(--safe-b) var(--safe-l); }
+  .tabbar button { flex: 1 1 0; min-width: 0; height: var(--tabbar); justify-content: center; gap: 3px; padding: 4px 2px; color: var(--fog); font-size: .74rem; }
+  .tabbar .badge { top: 5px; right: auto; left: calc(50% + 7px); min-width: 18px; height: 18px; line-height: 18px; padding: 0 5px; font-size: .7rem; }
+  .tabbar .icon path { stroke-width: 1.8; }
+  .icon path[d^='M5 12h.01'] { stroke-width: 3; }
+  .more-overlay { display: block; position: fixed; inset: 0; z-index: 19; background: rgba(3, 8, 10, .6); }
+  .more { position: absolute; left: 0; right: 0; bottom: calc(var(--tabbar) + var(--safe-b)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: calc(100dvh - var(--tabbar) - var(--safe-b) - var(--safe-t)); overflow-y: auto; padding: 14px calc(14px + var(--safe-r)) 14px calc(14px + var(--safe-l)); background: var(--side); border-top: 1px solid var(--rule); border-radius: 16px 16px 0 0; animation: moreup .18s ease-out; }
+  .more button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 8px 4px; background: var(--deck); border: 1px solid var(--rule); border-radius: 12px; color: var(--chalk); font-size: .88rem; font-weight: 600; }
+  .more button.on { border-color: var(--led); color: var(--led); }
+  .more .badge { position: absolute; top: 8px; left: calc(50% + 8px); margin: 0; }
+  .more-money { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 4px; }
+  .more-money span { color: var(--fog); }
+  .more-money b { font: 700 1.35rem/1 var(--f-cond); }
+
+  /* lists that were wider than the screen */
+  .grid tbody tr { border-bottom: 1px solid rgba(37, 64, 74, .6); }
+  .grid tbody tr:last-child { border-bottom: 0; }
+  .grid tbody td { border-bottom: 0; }
+  .squad-table, .market-table { table-layout: fixed; }
+  .squad-table th, .squad-table td, .market-table th, .market-table td { padding-left: 4px; padding-right: 4px; }
+  .squad-table th:first-child, .market-table th:first-child { width: 56px; padding-left: 10px; }
+  .squad-table td:first-child, .market-table td:first-child { padding-left: 10px; }
+  .squad-table th:nth-child(4) { width: 44px; }
+  .squad-table th:nth-child(5) { width: 46px; }
+  .squad-table th:nth-child(10) { width: 54px; }
+  .market-table th:nth-child(4) { width: 44px; }
+  .market-table th:nth-child(7) { width: 82px; }
+  .market-table td:nth-child(7) { padding-right: 10px; }
+  .market-table th:nth-child(7) { text-align: right; padding-right: 10px; }
+  .squad-table .fit-bar { width: 32px; }
+  .squad-table td.name, .market-table td.name { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding-left: 46px; }
+  .squad-table td.name .face, .market-table td.name .face { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); }
+  .squad-table .xi-dot { position: absolute; left: 29px; top: calc(50% + 6px); width: 13px; height: 13px; border: 2px solid var(--deck); }
+  .squad-table .row-name, .market-table .row-name { white-space: normal; line-height: 1.2; }
+  .squad-table .name .st, .market-table .name .st { margin: 2px 0 0; }
+  .market-table .who { max-width: 100%; font-weight: 400; font-size: .8rem; line-height: 1.3; white-space: normal; }
+  .roles-cell .alt-roles { flex-wrap: wrap; gap: 2px 4px; }
+  .th-sort { padding: 8px 0; margin: -8px 0; }
+
+  .pos-filter { flex-wrap: nowrap; }
+  .pos-filter button { flex: 1 1 0; padding: 5px 0; }
+  .market .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .market .kpis > div { padding: 10px 12px; }
+  .market .kpis b { font-size: 1.35rem; }
+  .pools { display: flex; }
+  .pools button { flex: 1 1 auto; padding: 6px 8px; }
+  .filter-row { display: none; }
+  .filter-row.open { display: grid; gap: 10px; }
+  .filter-row label:not(.check) { justify-content: space-between; }
+  .filter-row select { width: 58%; }
+  .fx-opp > span, .fx-opp small { white-space: normal; line-height: 1.25; }
+  .wage-list li { grid-template-columns: minmax(0, 1fr) 72px 62px; }
+
+  .next-form { gap: 10px; }
+  .next-actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .next-actions .btn-primary { order: -1; }
+
+  /* match: while it is played the controls take the place of the sections bar */
+  .scoreboard { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; }
+  .sb-clock { flex-direction: column; gap: 5px; }
+  .sb-phase { font-size: .82rem; text-align: center; max-width: 9.5em; line-height: 1.2; }
+  .sb-team b { overflow-wrap: anywhere; }
+  .match-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: dense; gap: 8px; }
+  .match-controls > .btn-primary.big, .match-controls > .check, .match-controls > .seg { grid-column: 1 / -1; }
+  .match-controls .seg { display: flex; }
+  .match-controls .seg button { flex: 1; }
+  .match-controls > .btn-quiet, .match-controls > .btn-primary:not(.big) { padding: 9px 8px; }
+  .app:has(.match.playing) .tabbar { display: none; }
+  .match.playing { padding-bottom: 70px; }
+  .match.playing .match-controls { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; padding: 10px calc(14px + var(--safe-r)) calc(10px + var(--safe-b)) calc(14px + var(--safe-l)); background: rgba(11, 22, 26, .97); border-top: 1px solid var(--rule); }
+  .match-main .feed { max-height: 44dvh; }
+  .report-actions .btn-primary { width: 100%; }
+  .pagelle-cols { gap: 12px; }
+  .pagelle-cols li .face { display: none; }
+  .pagelle-cols li { min-height: 36px; }
+
+  /* tactics */
+  .swap-bar { bottom: calc(var(--tabbar) + 6px + var(--safe-b)); }
+
+  /* player and club pages */
+  .drawer { padding-left: calc(18px + var(--safe-l)); padding-right: calc(18px + var(--safe-r)); padding-bottom: calc(28px + var(--safe-b)); border-left: 0; }
+  .drawer-bar .close, .drawer .close { top: calc(10px + var(--safe-t)); right: -6px; background: var(--deck-2); }
+  .drawer-bar > .btn-quiet { top: calc(12px + var(--safe-t)); }
+  .pp-head { margin: 0 -18px; padding: calc(24px + var(--safe-t)) 18px 16px; }
+  .has-back .pp-head { padding-top: calc(62px + var(--safe-t)); }
+  .pp-head > div { flex: 1; min-width: 0; }
+  .pp-head h2 { display: flex; align-items: center; gap: 10px; font-size: 1.6rem; padding-right: 44px; }
+  .has-back .pp-head h2 { padding-right: 0; }
+  .pp-head .ovr.big { flex: none; min-width: 46px; height: 46px; padding: 0; font-size: 1.6rem; border-radius: 10px; }
+  .stats-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .stats-row > div { padding: 8px 2px; }
+
+  /* start */
+  .menu-top { padding: calc(14px + var(--safe-t)) calc(16px + var(--safe-r)) 14px calc(16px + var(--safe-l)); }
+  .menu-home, .wizard { padding-left: calc(16px + var(--safe-l)); padding-right: calc(16px + var(--safe-r)); padding-bottom: calc(24px + var(--safe-b)); }
+  .league-card { min-height: 148px; padding: 16px; }
+  .leagues { gap: 10px; margin-top: 20px; }
+  .club-detail { max-height: 84dvh; overscroll-behavior: contain; padding-bottom: calc(16px + var(--safe-b)); }
+  .club-detail .btn-primary.full { width: calc(100% - 36px); position: sticky; bottom: 0; box-shadow: 0 0 0 10px var(--deck); }
+}
+
+@media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  @keyframes moreup { from { transform: translateY(20px); opacity: 0; } }
+}
+@media (max-width: 900px) and (prefers-reduced-motion: reduce) { .more { animation: none; } }
+
+@media (max-width: 500px) {
+  .squad .kpis, .finance .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* the smallest phones */
+@media (max-width: 350px) {
+  .wizard-nav { flex-wrap: wrap-reverse; }
+  .wizard-nav > * { flex: 1 1 auto; }
+  .seg.full button { padding-left: 4px; padding-right: 4px; font-size: .9rem; }
+  .match-controls .btn-quiet .icon { display: none; }
+  .squad-table .xi-dot { display: none; }
+}
+@media (max-width: 350px) {
+  .squad-table td.name .face, .market-table td.name .face { display: none; }
+  .squad-table td.name, .market-table td.name { padding-left: 4px; }
+  .continue .icon { display: none; }
+}

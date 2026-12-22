@@ -6,8 +6,9 @@ import { coolOff, interest } from '../game/talks'
 import { MAX_SQUAD } from '../game/players'
 import { divName } from '../game/season'
 import { LEAGUES, type LeagueId } from '../game/leagues'
-import { Face, OtherRoles, Ovr, PosTag, Status } from './bits'
+import { Face, OtherRoles, Ovr, PosFilter, PosTag, Status } from './bits'
 import { Offers } from './Offers'
+import { Icon } from './icons'
 import { TeamLink } from './links'
 
 type Sort = 'skill' | 'price' | 'age'
@@ -31,6 +32,8 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
   const [maxAge, setMaxAge] = useState(40)
   const [q, setQ] = useState('')
   const [sort, setSort] = useState<Sort>('skill')
+  const [open, setOpen] = useState(false)
+  const active = [league, maxAge < 40, affordable, topOnly].filter(Boolean).length
   const size = squadOf(game, me.id).length
 
   const w = transferWindow(game)
@@ -86,14 +89,9 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
       </div>
       <div className="filters card">
         <input type="search" placeholder="Cerca giocatore o club" value={q} onChange={e => setQ(e.target.value)} aria-label="Cerca giocatore o club" />
-        <div className="chips" role="radiogroup" aria-label="Ruolo">
-          {(['', 'P', 'D', 'C', 'A'] as const).map(r => (
-            <button key={r || 'all'} role="radio" aria-checked={pos === r} className={pos === r ? 'on' : ''} onClick={() => setPos(r)}>
-              {r === '' ? 'Tutti' : r === 'P' ? 'Portieri' : r === 'D' ? 'Difensori' : r === 'C' ? 'Centrocampisti' : 'Attaccanti'}
-            </button>
-          ))}
-        </div>
-        <div className="filter-row">
+        <PosFilter value={pos} onChange={setPos} label="Ruolo" />
+        <button className="btn-quiet show-s filter-toggle" aria-expanded={open} aria-controls="filters" onClick={() => setOpen(o => !o)}><Icon name="filter" size={18} /> Filtri e ordine{active > 0 && ` (${active})`}</button>
+        <div id="filters" className={`filter-row ${open ? 'open' : ''}`}>
           <label>Campionato
             <select value={league} onChange={e => setLeague(e.target.value as LeagueId | '')}>
               <option value="">tutti</option>
@@ -117,13 +115,13 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
           <label className="check"><input type="checkbox" checked={topOnly} onChange={e => setTopOnly(e.target.checked)} /> Solo prima divisione</label>
         </div>
       </div>
-      <p className="hint">{pool.hint}</p>
+      <p className="hint">{pool.hint}<span className="show-s"> Tocca un giocatore per trattare.</span></p>
 
       {list.length === 0 ? <p className="empty">{pool.empty}</p> : (
         <div className="table-wrap card flush">
-          <table className="grid">
+          <table className="grid market-table">
             <thead>
-              <tr><th>Ruolo</th><th className="l">Giocatore</th><th>Età</th><th>Val.</th><th className="l hide-s">Club</th><th className="hide-s">Valore</th><th>Richiesta</th><th className="hide-m">Ingaggio</th><th className="hide-m">Contratto</th><th /></tr>
+              <tr><th>Ruolo</th><th className="l">Giocatore</th><th className="hide-s">Età</th><th>Val.</th><th className="l hide-s">Club</th><th className="hide-s">Valore</th><th>Richiesta</th><th className="hide-m">Ingaggio</th><th className="hide-m">Contratto</th><th className="hide-s" /></tr>
             </thead>
             <tbody>
               {list.map(p => {
@@ -131,15 +129,15 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
                 return (
                   <tr key={p.id} className="row-click" onClick={() => nav.player(p.id)}>
                     <td className="roles-cell"><PosTag pos={p.pos} role={p.role} /><OtherRoles p={p} /></td>
-                    <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /></td>
-                    <td>{p.age}</td>
+                    <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /><small className="show-s who">{p.age} anni, {t ? t.name : 'svincolato'}</small></td>
+                    <td className="hide-s">{p.age}</td>
                     <td><Ovr value={p.skill} /></td>
                     <td className="l hide-s club-cell">{t ? <TeamLink team={t} nav={nav} size={20}><span>{t.name}<small>{divName(t)}</small></span></TeamLink> : <span>Svincolato</span>}</td>
                     <td className="num hide-s">{money(p.value)}</td>
                     <td className="num">{!t ? 'A zero' : p.forSale ? money(listPrice(game, p)) : <span className="hint-s">su offerta</span>}</td>
                     <td className="num hide-m">{money(p.salary)}</td>
                     <td className="hide-m">{t ? p.until : '–'}</td>
-                    <td>
+                    <td className="hide-s">
                       <button className="btn-quiet small" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{t ? 'Tratta' : 'Contratto'}</button>
                     </td>
                   </tr>
