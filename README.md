@@ -69,9 +69,10 @@ Gli altri campionati: `scripts/harvest-europe.py` raccoglie club e rose in `data
 trasforma in `src/data/world.json` e `src/data/euro2026.json`, `scripts/fetch-crests.py` scarica gli stemmi che mancano (chi
 non ne ha uno usa uno scudo con i colori sociali).
 
-I ritratti dei giocatori vengono da EA SPORTS FC e stanno in `public/faces/<id EA>.webp`. Dopo aver cambiato le rose,
-`python3 scripts/fetch-faces.py` (serve Pillow) scarica quelli nuovi e aggiorna `src/data/faces.json`; chi non ha un ritratto
-appare con una sagoma.
+I ritratti dei giocatori vengono da EA SPORTS FC e, per chi lì non ce l'ha, da FotMob; stanno in `public/faces/<id>.webp`
+(l'id è negativo per chi ha solo quello di FotMob). Dopo aver cambiato le rose: `python3 scripts/match-fotmob.py` cerca su
+FotMob chi è senza faccia, `node scripts/import-fc27.mjs` riporta gli id nei dati e `python3 scripts/fetch-faces.py` (serve
+Pillow) scarica i ritratti nuovi. Chi non si trova con certezza appare con una sagoma.
 
 ## Sviluppo
 
