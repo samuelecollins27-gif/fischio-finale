@@ -6,7 +6,7 @@ export const MAX_SUBS = 5
 /** chance per minute that the side in possession works a shot */
 export const ATTACK_PER_MIN = 0.265
 
-export type EventKind = 'goal' | 'save' | 'miss' | 'yellow' | 'red' | 'injury' | 'sub' | 'half' | 'tactic'
+export type EventKind = 'goal' | 'save' | 'miss' | 'yellow' | 'red' | 'injury' | 'sub' | 'half' | 'tactic' | 'pen'
 
 export interface MatchEvent {
   min: number
@@ -54,7 +54,18 @@ export interface MatchState {
   done: boolean
   /** morale of the two clubs at kick-off */
   morale: [number, number]
+  /** no home advantage */
+  neutral?: boolean
+  /** needs a winner: goals each side already has from the first leg ([0, 0] for a single match) */
+  agg?: [number, number]
+  /** simulation minute at which extra time began */
+  extraFrom?: number
+  /** penalty shoot-out */
+  pens?: [number, number]
 }
+
+/** Minute shown on the clock: extra time restarts from 90 whatever the stoppage time was. */
+export const clockOf = (m: MatchState) => m.extraFrom === undefined ? m.minute : 90 + m.minute - m.extraFrom
 
 const W_ATK: Record<Pos, number> = { P: 0, D: 0.2, C: 0.6, A: 1 }
 const W_DEF: Record<Pos, number> = { P: 1.5, D: 1, C: 0.5, A: 0.1 }
@@ -144,7 +155,7 @@ export function substitute(m: MatchState, s: 0 | 1, outId: number, inId: number,
   side.on[inId] = m.minute
   side.off[outId] = m.minute
   const pin = players.get(inId)!, pout = players.get(outId)!
-  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'sub', player: outId, other: inId, text: `Entra ${surname(pin)}, esce ${surname(pout)}` })
+  m.events.push({ min: Math.max(1, clockOf(m)), side: s, kind: 'sub', player: outId, other: inId, text: `Entra ${surname(pin)}, esce ${surname(pout)}` })
   return true
 }
 
@@ -152,7 +163,7 @@ export function setMentality(m: MatchState, s: 0 | 1, mentality: Mentality) {
   const side = m.sides[s]
   if (side.mentality === mentality || m.done) return
   side.mentality = mentality
-  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'tactic', player: -1, text: `Atteggiamento ${mentality}` })
+  m.events.push({ min: Math.max(1, clockOf(m)), side: s, kind: 'tactic', player: -1, text: `Atteggiamento ${mentality}` })
 }
 
 /** Best bench player for a role (closest role first). */
@@ -215,8 +226,7 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant =
   }
 
   const ph = powers(h, players, m.morale[0]), pa = powers(a, players, m.morale[1])
-  ph.mid *= 1.05
-  ph.atk *= 1.04
+  if (!m.neutral) { ph.mid *= 1.05; ph.atk *= 1.04 }
   const homeShare = ph.mid ** 5 / (ph.mid ** 5 + pa.mid ** 5)
   h.stats.poss += homeShare
   a.stats.poss += 1 - homeShare
@@ -255,16 +265,16 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant =
         if (keeper) rate(opp, keeper.id, -0.3)
         for (const id of opp.onPitch) if (players.get(id)!.pos === 'D') rate(opp, id, -0.12)
         const how = penalty ? ' su rigore' : assist ? `, assist di ${surname(assist)}` : ''
-        m.events.push({ min: m.minute, side: s, kind: 'goal', player: shooter.id, other: assist?.id, text: `GOL di ${surname(shooter)}${how}` })
+        m.events.push({ min: clockOf(m), side: s, kind: 'goal', player: shooter.id, other: assist?.id, text: `GOL di ${surname(shooter)}${how}` })
       } else if (keeper && rng() < (penalty ? 0.75 : 0.3)) {
         side.stats.onTarget++
         rate(opp, keeper.id, 0.15 + xg * 0.5)
         if (rng() < 0.4) side.stats.corners++
-        m.events.push({ min: m.minute, side: s, kind: 'save', player: keeper.id, other: shooter.id, text: penalty ? `Rigore parato da ${surname(keeper)} su ${surname(shooter)}!` : `${surname(keeper)} para il tiro di ${surname(shooter)}` })
+        m.events.push({ min: clockOf(m), side: s, kind: 'save', player: keeper.id, other: shooter.id, text: penalty ? `Rigore parato da ${surname(keeper)} su ${surname(shooter)}!` : `${surname(keeper)} para il tiro di ${surname(shooter)}` })
       } else {
         if (xg > 0.25) rate(side, shooter.id, -0.25)
         if (rng() < 0.3) side.stats.corners++
-        m.events.push({ min: m.minute, side: s, kind: 'miss', player: shooter.id, text: (penalty ? 'Rigore sbagliato' : pick(rng, MISS)) + `: ${surname(shooter)}` })
+        m.events.push({ min: clockOf(m), side: s, kind: 'miss', player: shooter.id, text: (penalty ? 'Rigore sbagliato' : pick(rng, MISS)) + `: ${surname(shooter)}` })
       }
     }
   } else if (rng() < 0.035) side.stats.corners++
@@ -287,12 +297,12 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant =
         fside.stats.reds++
         if (!straight) fside.stats.yellows++
         rate(fside, p.id, -1.5)
-        m.events.push({ min: m.minute, side: fs, kind: 'red', player: p.id, text: straight ? `Rosso diretto a ${surname(p)}` : `Secondo giallo, espulso ${surname(p)}` })
+        m.events.push({ min: clockOf(m), side: fs, kind: 'red', player: p.id, text: straight ? `Rosso diretto a ${surname(p)}` : `Secondo giallo, espulso ${surname(p)}` })
       } else if (r < 0.15) {
         fside.booked.push(p.id)
         fside.stats.yellows++
         rate(fside, p.id, -0.3)
-        m.events.push({ min: m.minute, side: fs, kind: 'yellow', player: p.id, text: `Ammonito ${surname(p)}` })
+        m.events.push({ min: clockOf(m), side: fs, kind: 'yellow', player: p.id, text: `Ammonito ${surname(p)}` })
       }
     }
   }
@@ -306,7 +316,7 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant =
     if (rng() < risk) {
       const p = players.get(id)!
       iside.injuredNow.push(id)
-      m.events.push({ min: m.minute, side: is, kind: 'injury', player: id, text: `Infortunio per ${surname(p)}` })
+      m.events.push({ min: clockOf(m), side: is, kind: 'injury', player: id, text: `Infortunio per ${surname(p)}` })
       if (!iside.human || assistant) autoReplace(m, is, id, players)
     }
   }
@@ -317,8 +327,50 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant =
   m.momentum.push(Math.max(-1, Math.min(1, prev * 0.65 + swing * 0.35)))
 
   if (m.minute === 45) m.events.push({ min: 45, side: 0, kind: 'half', player: -1, text: `Fine primo tempo: ${h.goals}-${a.goals}` })
-  if (m.minute >= 90 + m.stoppage) m.done = true
+  finishCheck(m, rng, players)
   return m.events.slice(before)
+}
+
+/** Full time: over, unless a cup tie is level and goes to extra time, then to penalties. */
+function finishCheck(m: MatchState, rng: Rng, players: Lookup) {
+  const level = () => m.agg !== undefined && m.sides[0].goals + m.agg[0] === m.sides[1].goals + m.agg[1]
+  if (m.extraFrom === undefined) {
+    if (m.minute < 90 + m.stoppage) return
+    if (!level()) { m.done = true; return }
+    m.extraFrom = m.minute
+    // one more change is allowed in extra time
+    for (const s of m.sides) s.subsLeft++
+    m.events.push({ min: 90, side: 0, kind: 'half', player: -1, text: `Si va ai supplementari: ${m.sides[0].goals}-${m.sides[1].goals}` })
+  } else if (m.minute >= m.extraFrom + 30) {
+    if (level()) shootOut(m, rng, players)
+    m.done = true
+  }
+}
+
+function shootOut(m: MatchState, rng: Rng, players: Lookup) {
+  const pens: [number, number] = [0, 0]
+  const takers = m.sides.map(s => s.onPitch.map(id => players.get(id)!)
+    .sort((a, b) => ({ P: -40, D: 0, C: 6, A: 10 })[b.pos] + b.skill - ({ P: -40, D: 0, C: 6, A: 10 })[a.pos] - a.skill))
+  const keeper = m.sides.map(s => s.onPitch.map(id => players.get(id)!).find(p => p.pos === 'P'))
+  const first: 0 | 1 = rng() < 0.5 ? 0 : 1
+  const shot = [0, 0]
+  const decided = () => {
+    const left = [Math.max(0, 5 - shot[0]), Math.max(0, 5 - shot[1])]
+    if (shot[0] <= 5 && shot[1] <= 5) return pens[0] > pens[1] + left[1] || pens[1] > pens[0] + left[0]
+    return shot[0] === shot[1] && pens[0] !== pens[1]
+  }
+  for (let k = 0; k < 60 && !decided(); k++) {
+    const s = (k % 2 === 0 ? first : 1 - first) as 0 | 1
+    const p = takers[s].length ? takers[s][shot[s] % takers[s].length] : undefined
+    const gk = keeper[1 - s]
+    shot[s]++
+    const in_ = p !== undefined && rng() < Math.max(0.5, Math.min(0.92, 0.76 + (p.skill - (gk?.skill ?? 40)) * 0.004))
+    if (in_) pens[s]++
+    m.events.push({ min: 120, side: s, kind: 'pen', player: p?.id ?? -1, text: `Rigori ${pens[0]}-${pens[1]}: ${p ? surname(p) : 'nessuno'} ${in_ ? 'segna' : 'sbaglia'}` })
+  }
+  // sixty kicks without a winner: the drawing of lots of the old days
+  if (pens[0] === pens[1]) pens[first]++
+  m.pens = pens
 }
 
 export function playToEnd(m: MatchState, rng: Rng, players: Lookup): MatchState {
