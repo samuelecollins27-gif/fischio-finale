@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Game, Team } from '../game/types'
 import { newGame, randomSeed, DATA_SOURCE } from '../game/generate'
 import { cloneGame } from '../game/clone'
@@ -26,6 +26,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
   const [error, setError] = useState<string | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const [world, setWorld] = useState<Game | null>(null)
+  useEffect(() => { window.scrollTo(0, 0) }, [step])
   const begin = () => { if (!world) setWorld(newGame(randomSeed())); setStep('name') }
 
   const sign = (teamId: number) => {

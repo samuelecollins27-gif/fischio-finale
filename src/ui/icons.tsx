@@ -8,6 +8,8 @@ const PATHS = {
   money: 'M4 7h16v10H4zM12 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5ZM7 10v4M17 10v4',
   inbox: 'M4 5h16v14H4zM4 13h5l1.5 2h3L15 13h5',
   menu: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  filter: 'M4 7h16M7 12h10M10 17h4',
   play: 'M8 5v14l11-7z',
   pause: 'M7 5h3.5v14H7zM13.5 5H17v14h-3.5z',
   ffwd: 'M4 6v12l8-6zM12 6v12l8-6z',

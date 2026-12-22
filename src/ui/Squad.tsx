@@ -4,7 +4,7 @@ import type { Nav } from '../App'
 import { FREE, money, squadOf, wageBill, yearsLeft } from '../game/market'
 import { currentLineup, MAX_SQUAD } from '../game/players'
 import { avgRating } from './format'
-import { Face, Fit, FormDots, OtherRoles, Ovr, PosTag, Status, Voto } from './bits'
+import { Face, Fit, FormDots, OtherRoles, Ovr, PosFilter, PosTag, Status, Voto } from './bits'
 
 const ORDER: Record<Pos, number> = { P: 0, D: 1, C: 2, A: 3 }
 type Sort = 'role' | 'skill' | 'age' | 'fit' | 'avg' | 'goals' | 'value'
@@ -44,13 +44,7 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
         <div><span>Valore rosa</span><b>{money(value)}</b></div>
         <div><span>Ingaggi a turno</span><b>{money(wages)}</b></div>
       </div>
-      <div className="chips" role="radiogroup" aria-label="Reparto">
-        {(['', 'P', 'D', 'C', 'A'] as const).map(r => (
-          <button key={r || 'all'} role="radio" aria-checked={pos === r} className={pos === r ? 'on' : ''} onClick={() => setPos(r)}>
-            {r === '' ? 'Tutti' : r === 'P' ? 'Portieri' : r === 'D' ? 'Difensori' : r === 'C' ? 'Centrocampisti' : 'Attaccanti'}
-          </button>
-        ))}
-      </div>
+      <PosFilter value={pos} onChange={setPos} label="Reparto" />
       <div className="table-wrap">
         <table className="grid squad-table">
           <thead>

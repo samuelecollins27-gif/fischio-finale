@@ -77,8 +77,8 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
           <p className="legend">
             <span>Tocca una squadra per la sua scheda.</span>
             {tier === 1
-              ? <><span className="z z-champ" /> Campione {cl > 1 && <><span className="z z-eu" /> Champions League </>}{el > cl && <><span className="z z-el" /> Europa League </>}<span className="z z-co" /> Conference League {n > 0 && <><span className="z z-down" /> Retrocessione</>}</>
-              : <><span className="z z-up" /> Promozione in {l.name} <span className="z z-po" /> A ridosso</>}
+              ? <><span className="lg"><span className="z z-champ" /> Campione</span> {cl > 1 && <><span className="lg"><span className="z z-eu" /> Champions League</span> </>}{el > cl && <><span className="lg"><span className="z z-el" /> Europa League</span> </>}<span className="lg"><span className="z z-co" /> Conference League</span> {n > 0 && <><span className="lg"><span className="z z-down" /> Retrocessione</span></>}</>
+              : <><span className="lg"><span className="z z-up" /> Promozione in {l.name}</span> <span className="lg"><span className="z z-po" /> A ridosso</span></>}
           </p>
         </section>
         <aside className="card leaders-card">

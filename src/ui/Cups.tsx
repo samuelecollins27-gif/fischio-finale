@@ -92,7 +92,7 @@ function CupView({ game, cup, nav }: { game: Game; cup: Cup; nav: Nav }) {
                 </tbody>
               </table>
             </div>
-            <p className="legend"><span className="z z-eu" /> Agli ottavi <span className="z z-po" /> Playoff, le altre sono eliminate</p>
+            <p className="legend"><span className="lg"><span className="z z-eu" /> Agli ottavi</span> <span className="lg"><span className="z z-po" /> Playoff, le altre sono eliminate</span></p>
           </section>
           <PhaseMatches nav={nav} game={game} id={cup.id} mineFirst={inCup} />
         </div>
