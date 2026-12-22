@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = json.loads((ROOT / 'data' / 'europa.json').read_text('utf8'))
 MAIN = json.loads((ROOT / 'src' / 'data' / 'fc27.json').read_text('utf8'))
 COEFF = {m[0]: float(m[1]) for m in re.findall(r"minor\('(\w+)',.*, ([\d.]+), \d+\)", (ROOT / 'src/game/leagues.ts').read_text('utf8'))}
+FOTMOB = json.loads((ROOT / 'data' / 'fotmob-ids.json').read_text('utf8'))
 YEAR = 2026
 WIKI_ONLY = 900000  # ids of the clubs EA doesn't have start here
 
@@ -290,6 +291,10 @@ def main() -> None:
             # a club whose squad isn't known only gets its level: the game makes up the players
             clubs.append({'ea': cid, 'name': name, 'short': short[name], 'league': lg, 'tier': 2 if c in extra else 1, 'colors': colors(c), 'players': squad,
                           **({} if squad else {'level': round(level(c, name, len(mine), cap))})})
+    # players without an EA card get minus their FotMob id, from match-fotmob.py: it leads to their portrait
+    for c in clubs:
+        for p in c['players']:
+            p[4] = p[4] or -FOTMOB.get(f"{p[0]}|{p[3]}|{c['ea']}", 0)
     ids = [c['ea'] for c in clubs] + [c['ea'] for c in MAIN['clubs']]
     assert len(ids) == len(set(ids)), 'duplicate club ids'
     by_name = {c['name']: c['ea'] for c in clubs}

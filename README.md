@@ -66,8 +66,7 @@ Il codice del gioco è in `src/game/` (senza React, testato con Vitest); l'inter
 dei club sono nello script.
 
 Gli altri campionati: `scripts/harvest-europe.py` raccoglie club e rose in `data/europa.json`, `scripts/build-europe.py` li
-trasforma in `src/data/world.json` e `src/data/euro2026.json`, `scripts/fetch-crests.py` scarica gli stemmi che mancano (chi
-non ne ha uno usa uno scudo con i colori sociali).
+trasforma in `src/data/world.json` e `src/data/euro2026.json`, `scripts/match-fotmob.py` cerca club e giocatori su FotMob, `scripts/fetch-crests.py` scarica gli stemmi (chi non ne ha uno usa uno scudo con i colori sociali).
 
 I ritratti dei giocatori vengono da EA SPORTS FC e, per chi lì non ce l'ha, da FotMob; stanno in `public/faces/<id>.webp`
 (l'id è negativo per chi ha solo quello di FotMob). Dopo aver cambiato le rose: `python3 scripts/match-fotmob.py` cerca su

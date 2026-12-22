@@ -3,8 +3,9 @@ Players without an EA id get minus the FotMob id as their id: run import-fc27.mj
 
 Usage: python3 scripts/match-fotmob.py
 Reads the squad pages of fotmob.com and the clubs in src/data, adds to data/fotmob-ids.json: {"name|birth year|club EA id": FotMob id}.
-A match needs the same birth year and a name that fits, first inside the club, then anywhere (players who moved):
-when in doubt the player keeps the silhouette, which is better than somebody else's face.
+A match needs the same birth year and a name that fits, first inside the club, then anywhere (players who moved).
+Also writes data/fotmob-club.json, the FotMob id of each club, for the crests EA doesn't have.
+When in doubt the player keeps the silhouette, which is better than somebody else's face.
 """
 import gzip
 import json
@@ -20,8 +21,24 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MAP = ROOT / 'data' / 'fotmob-ids.json'
-LEAGUES = (55, 86, 47, 48, 87, 140, 54, 146, 53, 110)
-SPECIAL = str.maketrans({'ø': 'o', 'ł': 'l', 'ß': 'ss', 'ı': 'i', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'æ': 'ae', 'œ': 'oe'})
+CLUBS = ROOT / 'data' / 'fotmob-club.json'
+# the big five with their second tiers, then the other top flights FotMob has a table of
+LEAGUES = (55, 86, 47, 48, 87, 140, 54, 146, 53, 110,
+           61, 40, 57, 71, 135, 122, 196, 46, 59, 136, 69, 38, 212, 64, 252, 67, 189, 441, 262, 127, 173, 270, 176, 182, 215, 126,
+           118, 226, 267, 51, 225, 260, 231, 250, 249, 263, 228, 439, 248, 129, 229, 232, 116)
+# clubs whose squad or spelling is too different to be recognised; 0 means FotMob doesn't have it
+KNOWN = {
+    'Dinamo Kiev': 8688, 'Karpaty Lviv': 8691, 'Zorya Luhansk': 7770, 'Obolon Kiev': 583129, 'Livyi Bereh': 1507991, 'Epitsentr': 1395678, 'Kryvbas Kryvyi Rih': 558259,
+    'Neftçi': 4617, 'Sumgayit': 213987, 'Imishli': 1786024, 'Araz-Nax': 485832, 'Olimpia Lubiana': 7872, 'BKMA Yerevan': 1078402, 'Ararat Yerevan': 2212,
+    'Gandzasar Kapan': 1388663, 'Daugavpils': 197864, 'Ordabasy': 2127, 'Okzhetpes': 2128, 'Elimai': 200281, 'Tobol': 7983, 'Jenis': 1614087, 'Kyzylzhar': 2120,
+    'Kaspiy': 200279, 'Irtysh': 2539, 'Altai': 732295, 'Zhetysu': 2118, 'Kaisar': 2125, 'Teuta': 10037, 'Sheriff Tiraspol': 9729, 'Zimbru Chișinău': 8039,
+    'Petrocub Hîncești': 561981, 'B36 Tórshavn': 8002, 'Vardar': 8041, 'Tikvesh': 206546, 'Shkëndija 77': 2009441, 'Bregalnica': 7867, 'Torpedo-BelAZ Zhodino': 10072,
+    'Žalgiris': 4616, 'Banga': 169157, 'Džiugas': 624858, 'Šiauliai': 1099941, 'Samgurali Tsqaltubo': 316432, 'Meshakhte': 316427, 'Limavady United': 2205,
+    'Mondorf-les-Bains': 205813, 'Käerjeng 97': 4526, 'Racing Union': 2110, 'F91 Dudelange': 4548, 'Hostert': 187906, 'Otrant-Olympic': 187983, 'Budućnost': 8627,
+    'Dečić': 8100, 'Mladost Donja Gorica': 1264989, 'Barry Town United': 1603, 'Caernarfon Town': 2198, 'Haverfordwest County': 2194, 'Ħamrun Spartans': 4528,
+    'La Fiorita': 163541, 'Virtus': 163539, "Atlètic Club d'Escaldes": 10044, 'FC Magpies': 1080103, "Rànger's": 0, 'Cosmos': 0,
+}
+SPECIAL = str.maketrans({'ø': 'o', 'ł': 'l', 'ß': 'ss', 'ı': 'i', 'ħ': 'h', 'ə': 'a', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'æ': 'ae', 'œ': 'oe'})
 
 
 def get(url: str) -> str:
@@ -54,8 +71,27 @@ def suggest(name: str) -> list[tuple[int, str, str]]:
 
 def squad(team: tuple[str, str]) -> list[tuple[int, str, str]]:
     tid, slug = team
-    data = page(f'/teams/{tid}/squad/{slug}')['props']['pageProps']['fallback'][f'team-{tid}']['squad']['squad']
-    return [(m['id'], m['name'], (m.get('dateOfBirth') or '')[:4]) for g in data if g['title'] != 'coach' for m in g['members']]
+    data = page(f'/teams/{tid}/squad/{slug}')['props']['pageProps']['fallback'][f'team-{tid}']['squad']['squad'] or []
+    return [(m['id'], m['name'], (m.get('dateOfBirth') or '')[:4]) for g in data if g['title'] != 'coach' for m in g['members'] or []]
+
+
+def find_club(c: dict, mine: set) -> tuple[tuple[str, str], list] | None:
+    """A club outside those leagues, by name: its FotMob id and squad, if it shares players with ours or has the very same name."""
+    found = json.loads(get('https://apigw.fotmob.com/searchapi/suggest?lang=en&term=' + urllib.parse.quote(' '.join(words(c['name'])))))
+    best, shared = None, 1
+    for o in [o for g in found.get('teamSuggest') or [] for o in g['options']][:5]:
+        team = (str(o['payload']['id']), '-'.join(words(o['text'].split('|')[0])))
+        try:
+            members = squad(team)
+        except (KeyError, TypeError, SystemExit):
+            members = []
+        plain = [set(words(x)) - {'fc', 'fk', 'sc', 'sk', 'nk', 'cf', 'if', 'ff', 'kf', 'cs', 'ss', 'sp', 'as'} for x in (o['text'].split('|')[0], c['name'])]
+        if best is None and plain[0] == plain[1]:
+            best = (team, members)
+        n = sum((tuple(sorted(words(m[1]))), m[2]) in mine for m in members)
+        if n > shared:
+            best, shared = (team, members), n
+    return best
 
 
 def words(name: str) -> list[str]:
@@ -96,6 +132,7 @@ def main() -> None:
             everyone[tuple(sorted(words(m[1]))), m[2]].append(m)
 
     born_on = {m[0]: m[2] for members in squads.values() for m in members}
+    club_ids: dict[str, int] = {}
     inside = moved = 0
     left = []
     for c in clubs:
@@ -103,8 +140,17 @@ def main() -> None:
         mine = {(tuple(sorted(words(p[0]))), str(p[3])) for p in c['players']}
         common = {t: sum((tuple(sorted(words(m[1]))), m[2]) in mine for m in squads[t]) for t in squads}
         tid = max(squads, key=common.__getitem__)
-        if common[tid] < 4:  # its league is not in LEAGUES: only the search can help
-            tid = ''
+        if c['name'] in KNOWN:
+            tid = str(KNOWN[c['name']] or '')
+            if tid and tid not in squads:
+                squads[tid] = squad((tid, 'club'))
+        elif common[tid] < 4:  # its league is not in LEAGUES
+            found = find_club(c, mine)
+            tid = found[0][0] if found else ''
+            if found:
+                squads[tid] = found[1]
+        if tid:
+            club_ids[str(c['ea'])] = int(tid)
         for name, _, _, born, ea in c['players']:
             key = f"{name}|{born}|{c['ea']}"
             if ea in faces or key in ids:
@@ -122,6 +168,9 @@ def main() -> None:
                     continue
                 moved += 1
             ids[key] = hits.pop()
+
+    CLUBS.write_text(json.dumps(club_ids, indent=0) + '\n', 'utf8')
+    print(len(club_ids), 'clubs of', len(clubs), flush=True)
 
     def search(x: tuple[str, str, str, str]) -> int | None:
         _, name, born, tid = x

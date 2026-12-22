@@ -1,8 +1,8 @@
 """Download the crests listed in data/europa-stemmi.json into public/crests/<id>.webp.
 
 Usage: python3 scripts/fetch-crests.py   (needs Pillow and resvg_py; skips the crests already there)
-EA crests come from drop-assets.ea.com, the others from the club's page on English Wikipedia, slowly: Wikimedia limits
-the requests. Clubs left without an image get a shield drawn in their colours by the game.
+EA crests come from drop-assets.ea.com, the others from FotMob (ids found by match-fotmob.py) and, for the clubs it doesn't
+know, from the club's page on English Wikipedia, slowly: Wikimedia limits the requests. Clubs left without an image get a shield drawn in their colours by the game.
 """
 import io
 import json
@@ -18,6 +18,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'public' / 'crests'
+FOTMOB = 'https://images.fotmob.com/image_resources/logo/teamlogo/{}.png'
 UA = {'User-Agent': 'football-squad-tool/1.0'}
 SIZE = 128
 
@@ -72,13 +73,15 @@ def wiki_urls(files: list[str]) -> dict[str, str]:
 
 crests = {k: v for k, v in json.loads((ROOT / 'data' / 'europa-stemmi.json').read_text('utf8')).items() if not (OUT / f'{k}.webp').exists()}
 ea = [(k, v['ea']) for k, v in crests.items() if v.get('ea')]
-files = {k: v['wiki'] for k, v in crests.items() if v.get('wiki')}
+clubs = json.loads((ROOT / 'data' / 'fotmob-club.json').read_text('utf8'))
+fotmob = [(k, FOTMOB.format(clubs[k])) for k, v in crests.items() if not v.get('ea') and k in clubs]
+files = {k: v['wiki'] for k, v in crests.items() if v.get('wiki') and k not in clubs}
+with ThreadPoolExecutor(8) as pool:
+    bad = [x for x in pool.map(one, ea + fotmob) if x]
 urls = wiki_urls(sorted(set(files.values())))
 wiki = [(k, urls[f]) for k, f in files.items() if f in urls]
-with ThreadPoolExecutor(12) as pool:
-    bad = [x for x in pool.map(one, ea) if x]
 for job in wiki:
     bad += [x for x in [one(job)] if x]
     time.sleep(1.5)
-print(len(ea), 'EA,', len(wiki), 'Wikipedia,', len(files) - len(wiki), 'not found')
+print(len(ea), 'EA,', len(fotmob), 'FotMob,', len(wiki), 'Wikipedia,', len(files) - len(wiki), 'not found')
 print('\n'.join(bad))
