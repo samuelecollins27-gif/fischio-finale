@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Game, Mentality } from '../game/types'
+import type { Formation, Game, Mentality, Player, Pressing } from '../game/types'
 import type { Nav } from '../App'
-import { possession, setMentality, stepMinute, substitute, surname, type MatchState } from '../game/engine'
+import { moveTo, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
 import { Bar, Crest, Fit, Ovr, PosTag, Voto } from './bits'
+import { FORMATIONS } from '../game/players'
+import { roleFit } from '../game/tactics'
+import { DragGhost, Pitch, useSwapDrag } from './Pitch'
 import { Icon } from './icons'
 import { EV_ICON } from './format'
 
@@ -72,18 +75,42 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
 
   const side = mine.sides[s]
   const live = phase !== 'end'
-  const pickOut = (id: number) => {
-    if (!live || side.subsLeft <= 0) return
-    if (phase === 'run') setPhase('pause')
-    setOutPick(outPick === id ? null : id)
-  }
-  const doSub = (inId: number) => {
-    if (outPick === null) return
-    substitute(mine, s, outPick, inId, players)
+  const redraw = () => setTick(t => t + 1)
+  const onField = (id: number) => side.onPitch.includes(id)
+  /** Two on the pitch trade places, one on the pitch and one on the bench is a substitution. */
+  const change = (a: number, b: number) => {
+    if (!live) return
+    if (onField(a) && onField(b)) moveTo(mine, s, a, side.slot[b])
+    else if (onField(a)) substitute(mine, s, a, b, players)
+    else if (onField(b)) substitute(mine, s, b, a, players)
+    else return
     setOutPick(null)
-    setTick(t => t + 1)
+    redraw()
   }
-  const mentality = (m: Mentality) => { setMentality(mine, s, m); setTick(t => t + 1) }
+  const move = (id: number, slot: number) => {
+    if (!live || !onField(id)) return
+    moveTo(mine, s, id, slot)
+    setOutPick(null)
+    redraw()
+  }
+  const tap = (p: Player) => {
+    if (!live) return
+    if (phase === 'run') setPhase('pause')
+    if (outPick === null) setOutPick(p.id)
+    else if (outPick === p.id) setOutPick(null)
+    else if (!onField(outPick) && !onField(p.id)) setOutPick(p.id)
+    else change(outPick, p.id)
+  }
+  const { ghost, bind } = useSwapDrag((id, to) => {
+    if (to.id !== undefined) change(id, to.id)
+    else if (to.slot !== undefined) move(id, to.slot)
+  }, id => live && (onField(id) || side.subsLeft > 0))
+  const mentality = (m: Mentality) => { setMentality(mine, s, m); redraw() }
+
+  // the bench, best fit for the selected player's place first
+  const spot = outPick !== null && onField(outPick) ? slotOf(side, outPick).role : null
+  const benchList = side.bench.map(id => players.get(id)!)
+  if (spot) benchList.sort((x, y) => y.skill * roleFit(y.role, spot) - x.skill * roleFit(x.role, spot))
 
   const [h, a] = mine.sides.map(x => game.teams[x.teamId])
   const clock = phase === 'pre' ? '00' : mine.minute > 90 ? `90+${mine.minute - 90}` : String(mine.minute).padStart(2, '0')
@@ -186,7 +213,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
             )}
           </section>
 
-          <section className="card bench-live">
+          <section className={`card bench-live ${ghost ? 'dragging' : ''}`} {...bind}>
             <header className="card-head"><h2>La tua squadra</h2><span className="pill">{side.subsLeft} cambi</span></header>
             <div className="seg full" role="radiogroup" aria-label="Atteggiamento">
               {(['difensiva', 'equilibrata', 'offensiva'] as Mentality[]).map(m => (
@@ -195,35 +222,41 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
                 </button>
               ))}
             </div>
-            <p className="hint">{!live ? 'Partita finita.' : side.subsLeft === 0 ? 'Hai finito i cambi.' : outPick === null ? 'Tocca chi esce: la partita si ferma per il cambio.' : 'Ora scegli chi entra.'}</p>
-            <ul className="plist live-xi">
-              {side.onPitch.map(id => {
-                const p = players.get(id)!
-                return (
-                  <li key={id}>
-                    <button disabled={!live || side.subsLeft === 0} aria-pressed={outPick === id} onClick={() => pickOut(id)}>
-                      <PosTag pos={p.pos} role={p.role} />
-                      <span className="nm">{surname(p)}{side.booked.includes(id) && <i className="card-y" aria-label="ammonito" />}{side.injuredNow.includes(id) && <i className="inj" aria-label="infortunato">+</i>}</span>
-                      <Fit value={Math.round(side.cond[id] ?? p.fitness)} />
-                      <Voto value={live6(s, id)} />
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-            <h3>Panchina</h3>
+            <div className="live-opts">
+              <label>Modulo
+                <select value={side.formation} disabled={!live} onChange={e => { setFormation(mine, s, e.target.value as Formation, players); setOutPick(null); redraw() }}>
+                  {FORMATIONS.map(f => <option key={f}>{f}</option>)}
+                </select>
+              </label>
+              <label>Pressing
+                <select value={side.pressing} disabled={!live} onChange={e => { setPressing(mine, s, e.target.value as Pressing); redraw() }}>
+                  <option value="basso">Basso</option><option value="medio">Medio</option><option value="alto">Alto</option>
+                </select>
+              </label>
+            </div>
+            <Pitch compact formation={side.formation} colors={meT.colors} sel={outPick} onTap={tap} onSlot={slot => outPick !== null && move(outPick, slot)}
+              tokens={side.onPitch.map(id => ({ p: players.get(id)!, slot: side.slot[id], cond: Math.round(side.cond[id] ?? 100) }))}
+              badge={({ p }) => (
+                <>
+                  <Voto value={live6(s, p.id)} />
+                  {side.booked.includes(p.id) && <i className="card-y" aria-label="ammonito" />}
+                  {side.injuredNow.includes(p.id) && <i className="inj" aria-label="infortunato">+</i>}
+                </>
+              )} />
+            <p className="hint">{!live ? 'Partita finita.' : outPick === null
+              ? 'Tocca o trascina: due in campo si scambiano la posizione, uno in campo e uno in panchina fanno il cambio.'
+              : onField(outPick) ? `${surname(players.get(outPick)!)}: tocca un compagno per scambiarli${side.subsLeft ? ' o chi entra dalla panchina' : ''}.` : `Entra ${surname(players.get(outPick)!)}: tocca chi esce.`}</p>
+            <h3>Panchina{side.subsLeft === 0 && ', cambi finiti'}</h3>
             <ul className="plist bench">
-              {side.bench.map(id => {
-                const p = players.get(id)!
-                return (
-                  <li key={id}>
-                    <button disabled={!live || outPick === null} onClick={() => doSub(id)}>
-                      <PosTag pos={p.pos} role={p.role} /><span className="nm">{surname(p)}</span><Ovr value={p.skill} />
-                    </button>
-                  </li>
-                )
-              })}
+              {benchList.map(p => (
+                <li key={p.id}>
+                  <button data-pid={p.id} data-scroll="" disabled={!live || side.subsLeft === 0} aria-pressed={outPick === p.id} onClick={() => tap(p)}>
+                    <PosTag pos={p.pos} role={p.role} /><span className="nm">{surname(p)}</span><Fit value={Math.round(side.cond[p.id] ?? 100)} /><Ovr value={p.skill} />
+                  </button>
+                </li>
+              ))}
             </ul>
+            <DragGhost ghost={ghost} player={ghost ? players.get(ghost.id) : undefined} />
           </section>
 
           <section className="card scores-card">
