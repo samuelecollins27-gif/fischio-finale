@@ -427,7 +427,7 @@ input[type='search'] { width: 100%; }
 .shirt { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--shirt); color: var(--trim); border: 3px solid var(--trim); font: 700 1.05rem/1 var(--f-cond); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); text-shadow: none; }
 .token-face { position: relative; display: block; }
 .token-face .face { display: block; border: 3px solid var(--shirt); box-shadow: 0 3px 8px rgba(0, 0, 0, .4); }
-.token-face .shirt { position: absolute; right: -9px; bottom: -3px; width: 24px; height: 24px; font-size: .78rem; border-width: 2px; }
+.token-face .shirt { position: absolute; right: -9px; bottom: -3px; width: 25px; height: 25px; font-size: .84rem; border-width: 2px; background: #0b161a; color: var(--chalk); border-color: var(--shirt); }
 .token-name { font: 600 .86rem/1.1 var(--f-cond); background: rgba(5, 14, 10, .72); padding: 2px 7px; border-radius: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .token-fit { width: 40px; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, .45); overflow: hidden; }
 .token-fit span { display: block; height: 100%; background: var(--grass); }
