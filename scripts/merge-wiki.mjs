@@ -19,16 +19,35 @@ for (const r of ea.rows) {
   allEa.set(norm(r[1]), r[0])
 }
 
-function matches(eaName, wName) {
-  const a = norm(eaName), b = norm(wName)
+const ALIAS = { 'vini jr': 'vinicius junior', 'vini jr ': 'vinicius junior' }
+const clean = s => { const n = norm(s.replace(/\s*\(.*\)\s*$/, '')); return ALIAS[n] ?? n }
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i])
+  for (let j = 1; j <= b.length; j++) d[0][j] = j
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+  return d[a.length][b.length]
+}
+const sameWord = (a, b) => a === b || (a.length >= 6 && b.length >= 6 && lev(a, b) <= 2)
+
+/** Whether an EA name and a Wikipedia name are the same player (accents, nicknames, transliterations, dropped names). */
+function matches(eaName, wName, surnameUnique = false) {
+  const a = clean(eaName), b = clean(wName)
   if (a === b) return true
   const at = a.split(' '), bt = b.split(' ')
-  if (at.length === 1) return bt.includes(at[0])
-  // same surname, compatible first name or initial
-  if (at[at.length - 1] === bt[bt.length - 1] && (at[0][0] === bt[0][0])) return true
-  // EA sometimes drops a middle name or a second surname
-  return at.every(t => bt.includes(t)) || bt.every(t => at.includes(t))
+  if (at.length === 1 || bt.length === 1) return at.some(x => bt.some(y => x.length >= 4 && y.length >= 4 && (sameWord(x, y) || x.startsWith(y) || y.startsWith(x))))
+  if (at.every(t => bt.includes(t)) || bt.every(t => at.includes(t))) return true
+  const al = at[at.length - 1], bl = bt[bt.length - 1]
+  // surname anywhere in the other name (Spanish double surnames, EA dropping one)
+  const sur = sameWord(al, bl) || bt.includes(al) || at.includes(bl)
+  if (!sur) return false
+  const af = at[0], bf = bt[0]
+  if (af === bf || (af.length >= 3 && bf.startsWith(af)) || (bf.length >= 3 && af.startsWith(bf))) return true
+  return surnameUnique
 }
+const lastOf = n => clean(n).split(' ').at(-1)
+const eaBySurname = new Map()
+for (const r of ea.rows) { const k = lastOf(r[1]); if (!eaBySurname.has(k)) eaBySurname.set(k, []); eaBySurname.get(k).push(r) }
 
 const rows = []
 let added = 0, matched = 0
@@ -41,13 +60,15 @@ for (const [teamId, list] of byTeam) {
   let extra = []
   for (const [pos, , name, , born] of w.s) {
     if (!name) continue
-    if (list.some(r => matches(r[1], name))) { matched++; continue }
-    const other = allEa.get(norm(name))
-    if (other !== undefined && other !== teamId) continue // EA has him at another club
-    const year = born ? Number(born.slice(0, 4)) : 2005
+    const shared = list.filter(r => lastOf(r[1]) === lastOf(name)).length === 1
+    if (list.some(r => matches(r[1], name, shared && lastOf(r[1]) === lastOf(name)))) { matched++; continue }
+    if (allEa.has(clean(name)) || (eaBySurname.get(lastOf(name)) ?? []).some(r => matches(r[1], name))) continue // EA has him at another club
+    // no date, or a date that can't be a player's (the link pointed to a namesake): assume a young squad player
+    const y = born ? Number(born.slice(0, 4)) : 0
+    const year = y >= 1985 && y <= 2012 ? y : 2005
     const age = 2026 - year
-    const ovr = Math.max(45, Math.min(80, Math.round(low - 2 - (age <= 19 ? 5 : age <= 21 ? 2 : 0) - (age >= 34 ? 2 : 0))))
-    extra.push([teamId, name, ovr, POS[pos] ?? 'CM', String(year), 0])
+    const ovr = Math.max(45, Math.min(80, Math.round(low - 2 - (age <= 19 ? 8 : age <= 21 ? 4 : 0) - (age >= 34 ? 2 : 0))))
+    extra.push([teamId, name.replace(/\s*\(.*\)\s*$/, ''), ovr, POS[pos] ?? 'CM', String(year), 0])
   }
   // keep squads believable: at most 36 players, dropping the weakest extras first
   extra.sort((x, y) => y[2] - x[2])
