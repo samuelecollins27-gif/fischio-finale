@@ -4,6 +4,9 @@ import { ensureMarket } from './market'
 import { objectiveFor } from './season'
 import { linkFaces } from './faces'
 import { pickEleven } from './tactics'
+import { planFriendlies } from './friendlies'
+import { seasonStarted } from './news'
+import { seeded } from './rng'
 
 /** Bring a save from an older version up to date, or null if it can't be read. */
 export function migrate(raw: unknown): Game | null {
@@ -40,5 +43,6 @@ function slotted(g: Game): Game {
     if (t.lineup.length) t.lineup = pickEleven(g.players.filter(p => t.lineup.includes(p.id) && p.teamId === t.id), t.formation)
   }
   ensureMarket(g)
+  if (!g.friendlies && g.myTeam >= 0 && g.round === 0 && !seasonStarted(g)) planFriendlies(g, seeded(g.season + g.myTeam))
   return g
 }

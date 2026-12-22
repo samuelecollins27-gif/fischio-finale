@@ -1,5 +1,6 @@
 import type { Game } from './game/types'
 import { migrate } from './game/migrate'
+import { nextFriendly } from './game/friendlies'
 
 /** What the career list shows without opening the whole save. */
 export interface CareerMeta {
@@ -10,6 +11,8 @@ export interface CareerMeta {
   league: string
   season: number
   round: number
+  /** friendlies still to play */
+  pre?: boolean
   updated: number
 }
 
@@ -57,7 +60,7 @@ function writeIndex(list: CareerMeta[]) {
 
 export const metaOf = (g: Game): CareerMeta => {
   const t = g.teams[g.myTeam]
-  return { id: g.id, manager: g.manager, team: t.name, ea: t.ea, league: `${t.league}${t.tier}`, season: g.season, round: g.round, updated: Date.now() }
+  return { id: g.id, manager: g.manager, team: t.name, ea: t.ea, league: `${t.league}${t.tier}`, season: g.season, round: g.round, pre: !!nextFriendly(g), updated: Date.now() }
 }
 
 export function listCareers(): CareerMeta[] {
