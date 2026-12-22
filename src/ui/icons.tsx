@@ -19,6 +19,7 @@ const PATHS = {
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13',
   download: 'M12 4v11M7 10l5 5 5-5M5 20h14',
   upload: 'M12 20V9M7 14l5-5 5 5M5 4h14',
+  cup: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3M12 14v3M8 20h8M10 17h4v3h-4z',
   whistle: 'M3 10h11a5 5 0 1 1-4.6 7H7a4 4 0 0 1-4-4zM14 10V7h4',
 }
 

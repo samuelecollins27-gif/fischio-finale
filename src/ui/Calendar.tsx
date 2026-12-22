@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import type { Fixture, Game } from '../game/types'
 import type { Nav } from '../App'
+import { matchLabel, stageName, cupName } from '../game/cups'
+import { slotLabel } from '../game/calendar'
 import { Crest } from './bits'
+import { extraNote } from './Cups'
 
 export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
   const me = game.teams[game.myTeam]
@@ -21,18 +24,18 @@ export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
 
       {view === 'mine' ? (
         <ol className="fixtures">
-          {mine.map((f, i) => {
+          {mine.map(f => {
             const home = f.home === me.id
             const opp = game.teams[home ? f.away : f.home]
             const played = f.hg !== undefined
             const [gf, ga] = home ? [f.hg!, f.ag!] : [f.ag!, f.hg!]
-            const res = !played ? '' : gf > ga ? 'V' : gf < ga ? 'P' : 'N'
+            const res = !played ? '' : gf > ga || (f.pens && (home ? f.pens[0] > f.pens[1] : f.pens[1] > f.pens[0])) ? 'V' : gf < ga || f.pens ? 'P' : 'N'
             const isLast = played && game.lastReport && game.lastReport.home === f.home && game.lastReport.away === f.away && game.lastReport.season === game.season
             return (
-              <li key={f.round} className={`${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
-                <span className="fx-md">{i + 1}</span>
-                <span className={`fx-ha ${home ? 'h' : 'a'}`}>{home ? 'C' : 'T'}</span>
-                <span className="fx-opp"><Crest team={opp} size={26} /> {opp.name}</span>
+              <li key={f.round} className={`${f.comp ? 'cup' : ''} ${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
+                <span className="fx-md">{slotLabel(f.round, game.season)}</span>
+                <span className={`fx-ha ${home ? 'h' : 'a'}`}>{f.neutral ? 'N' : home ? 'C' : 'T'}</span>
+                <span className="fx-opp"><Crest team={opp} size={26} /> <span>{opp.name}{f.comp && <small title={matchLabel(f)}>{cupName(f.comp)}, {f.stage === 'LP' ? 'fase campionato' : stageName(f.stage!).toLowerCase()}{extraNote(f) && `, ${extraNote(f)}`}</small>}</span></span>
                 <span className="fx-score">{played ? `${f.hg} – ${f.ag}` : f === next ? 'prossima' : ''}</span>
                 {res ? <span className={`res res-${res}`}>{res}</span> : <span />}
                 {isLast ? <button className="link small" onClick={nav.report}>Pagelle</button> : <span />}

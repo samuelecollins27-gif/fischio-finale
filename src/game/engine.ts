@@ -196,14 +196,14 @@ export function setFormation(m: MatchState, s: 0 | 1, f: Formation, players: Loo
   const ids = pickEleven(side.onPitch.map(id => players.get(id)!), f)
   side.formation = f
   ids.forEach((id, i) => { side.slot[id] = i })
-  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'tactic', player: -1, text: `Si passa al ${f}` })
+  m.events.push({ min: Math.max(1, clockOf(m)), side: s, kind: 'tactic', player: -1, text: `Si passa al ${f}` })
 }
 
 export function setPressing(m: MatchState, s: 0 | 1, pressing: Pressing) {
   const side = m.sides[s]
   if (side.pressing === pressing || m.done) return
   side.pressing = pressing
-  m.events.push({ min: Math.max(1, m.minute), side: s, kind: 'tactic', player: -1, text: `Pressing ${pressing}` })
+  m.events.push({ min: Math.max(1, clockOf(m)), side: s, kind: 'tactic', player: -1, text: `Pressing ${pressing}` })
 }
 
 /** Best bench player for a slot; a goalkeeper goes outfield only if nobody else is left. */
@@ -390,9 +390,9 @@ function finishCheck(m: MatchState, rng: Rng, players: Lookup) {
 
 function shootOut(m: MatchState, rng: Rng, players: Lookup) {
   const pens: [number, number] = [0, 0]
-  const takers = m.sides.map(s => s.onPitch.map(id => players.get(id)!)
-    .sort((a, b) => ({ P: -40, D: 0, C: 6, A: 10 })[b.pos] + b.skill - ({ P: -40, D: 0, C: 6, A: 10 })[a.pos] - a.skill))
-  const keeper = m.sides.map(s => s.onPitch.map(id => players.get(id)!).find(p => p.pos === 'P'))
+  const nerve = (s: Side, p: Player) => p.skill + (p.id === s.taker ? 100 : { P: -40, D: 0, C: 6, A: 10 }[p.pos])
+  const takers = m.sides.map(s => s.onPitch.map(id => players.get(id)!).sort((a, b) => nerve(s, b) - nerve(s, a)))
+  const keeper = m.sides.map(s => s.onPitch.map(id => players.get(id)!).find(p => lineOf(s, p) === 'P'))
   const first: 0 | 1 = rng() < 0.5 ? 0 : 1
   const shot = [0, 0]
   const decided = () => {

@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import type { Game, Team } from '../game/types'
 import { newGame, randomSeed, DATA_SOURCE } from '../game/generate'
+import { cloneGame } from '../game/clone'
 import { money, squadOf } from '../game/market'
-import { LEAGUES, leagueOf, type LeagueId } from '../game/leagues'
+import { isMajor, LEAGUES, leagueOf, MAJORS, type LeagueId } from '../game/leagues'
 import { divName, objectiveFor, seasonLabel, strength } from '../game/season'
+import { slotLabel } from '../game/calendar'
 import { deleteCareer, listCareers, persistent, readFile, type CareerMeta } from '../save'
 import { Crest, Ovr, PosTag } from './bits'
 import { Icon } from './icons'
@@ -25,7 +27,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
   const begin = () => { if (!world) setWorld(newGame(randomSeed())); setStep('name') }
 
   const sign = (teamId: number) => {
-    const g = structuredClone(world!)
+    const g = cloneGame(world!)
     g.myTeam = teamId
     g.manager = name.trim() || 'Mister'
     for (const p of g.players) if (p.teamId === teamId) p.forSale = false
@@ -93,7 +95,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
                       </span>
                       <span className="career-when">
                         <b>{seasonLabel(c.season)}</b>
-                        <span>{c.round === 0 ? 'prima giornata' : `dopo ${c.round} turni`}</span>
+                        <span>{c.round === 0 ? 'prima giornata' : slotLabel(c.round, c.season)}</span>
                       </span>
                       <span className="career-go"><Icon name="arrow" /></span>
                     </button>
@@ -134,7 +136,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
           <h1>Dove vuoi allenare?</h1>
           <p className="lede">Puoi partire dalla prima divisione o ricostruire una squadra in serie cadetta.</p>
           <div className="leagues">
-            {LEAGUES.map(l => {
+            {MAJORS.map(l => {
               const top = world.teams.filter(t => t.league === l.id && t.tier === 1).sort((a, b) => b.rep - a.rep).slice(0, 4)
               return (
                 <button key={l.id} className={`league-card lc-${l.id}`} onClick={() => { setLeague(l.id); setTier(1); setStep('club') }}>
@@ -146,6 +148,19 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
               )
             })}
           </div>
+          <h2 className="mt others-h">Il resto d'Europa</h2>
+          <p className="hint">Solo la prima divisione, in ordine di ranking UEFA. Da qui si arriva in Europa passando dalle qualificazioni.</p>
+          <ul className="others">
+            {LEAGUES.filter(l => !isMajor(l.id)).map(l => {
+              const clubs = world.teams.filter(t => t.league === l.id && t.tier === 1)
+              const best = clubs.length ? clubs.reduce((a, b) => a.rep >= b.rep ? a : b) : null
+              return best && (
+                <li key={l.id}><button onClick={() => { setLeague(l.id); setTier(1); setStep('club') }}>
+                  <Crest team={best} size={28} /><span><b>{l.country}</b><small>{l.name}, {clubs.length} squadre</small></span>
+                </button></li>
+              )
+            })}
+          </ul>
           <div className="wizard-nav"><button className="btn-quiet" onClick={() => setStep('name')}><Icon name="back" /> Indietro</button></div>
         </main>
       )}
@@ -177,10 +192,10 @@ function ClubPick({ world, league, tier, setTier, picked, setPicked, onBack, onS
           <h1>Scegli la squadra</h1>
           <p className="lede">Ordinate dalla più forte. La società ti darà un obiettivo in base alla rosa.</p>
         </div>
-        <div className="seg" role="radiogroup" aria-label="Divisione">
+        {l.lower !== null && <div className="seg" role="radiogroup" aria-label="Divisione">
           <button role="radio" aria-checked={tier === 1} className={tier === 1 ? 'on' : ''} onClick={() => setTier(1)}>{l.name}</button>
           <button role="radio" aria-checked={tier === 2} className={tier === 2 ? 'on' : ''} onClick={() => setTier(2)}>{l.lower}</button>
-        </div>
+        </div>}
       </div>
       <div className={`pick-layout ${sel ? 'has-sel' : ''}`}>
         <ul className="club-grid">

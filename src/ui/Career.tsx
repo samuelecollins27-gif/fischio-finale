@@ -1,6 +1,7 @@
 import type { Game } from '../game/types'
 import { download, persistent } from '../save'
-import { LEAGUES, leagueOf } from '../game/leagues'
+import { leagueOf, MAJORS } from '../game/leagues'
+import { cupName } from '../game/cups'
 import { seasonLabel } from '../game/season'
 import { DATA_SOURCE } from '../game/generate'
 import { Icon } from './icons'
@@ -23,13 +24,13 @@ export function Career({ game, onMenu }: { game: Game; onMenu: () => void }) {
         {game.history.length === 0 ? <p className="empty">Si scrive a fine stagione.</p> : (
           <div className="table-wrap">
             <table className="grid">
-              <thead><tr><th className="l">Stagione</th><th className="l">Tu</th>{LEAGUES.map(l => <th key={l.id} className="l hide-m">{l.name}</th>)}</tr></thead>
+              <thead><tr><th className="l">Stagione</th><th className="l">Tu</th>{MAJORS.map(l => <th key={l.id} className="l hide-m">{l.name}</th>)}<th className="l hide-m">Champions</th></tr></thead>
               <tbody>
                 {[...game.history].reverse().map(h => (
                   <tr key={h.season}>
                     <td className="l">{seasonLabel(h.season)}</td>
-                    <td className="l">{h.myTeam}, {h.myPos}° in {h.myTier === 1 ? leagueOf(h.myLeague).name : leagueOf(h.myLeague).lower}</td>
-                    {LEAGUES.map(l => <td key={l.id} className="l hide-m">{h.champions[`${l.id}1`]}</td>)}
+                    <td className="l">{h.myTeam}, {h.myPos}° in {h.myTier === 1 ? leagueOf(h.myLeague).name : leagueOf(h.myLeague).lower}{!!h.myCups?.length && <small> · {h.myCups.map(cupName).join(', ')}</small>}</td>
+                    {MAJORS.map(l => <td key={l.id} className="l hide-m">{h.champions[`${l.id}1`]}</td>)}<td className="l hide-m">{h.champions.UCL ?? '–'}</td>
                   </tr>
                 ))}
               </tbody>
