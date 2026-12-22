@@ -7,7 +7,7 @@ const ea = JSON.parse(readFileSync(new URL('../data/fc27-rose.json', import.meta
 const wiki = JSON.parse(readFileSync(new URL('../data/wiki-rose.json', import.meta.url)))
 
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/ß/g, 'ss').replace(/ı/g, 'i')
-  .toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
+  .toLowerCase().replace(/['’‘`]/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
 const POS = { GK: 'GK', DF: 'CB', MF: 'CM', FW: 'ST' }
 
 // EA rows: [teamId, name, ovr, pos, year, eaId]
@@ -42,7 +42,7 @@ function matches(eaName, wName, surnameUnique = false) {
   const sur = sameWord(al, bl) || bt.includes(al) || at.includes(bl)
   if (!sur) return false
   const af = at[0], bf = bt[0]
-  if (af === bf || (af.length >= 3 && bf.startsWith(af)) || (bf.length >= 3 && af.startsWith(bf))) return true
+    if (af === bf || (af.length >= 3 && bf.startsWith(af)) || (bf.length >= 3 && af.startsWith(bf))) return true
   return surnameUnique
 }
 const lastOf = n => clean(n).split(' ').at(-1)
@@ -70,6 +70,8 @@ for (const [teamId, list] of byTeam) {
     const ovr = Math.max(45, Math.min(80, Math.round(low - 2 - (age <= 19 ? 8 : age <= 21 ? 4 : 0) - (age >= 34 ? 2 : 0))))
     extra.push([teamId, name.replace(/\s*\(.*\)\s*$/, ''), ovr, POS[pos] ?? 'CM', String(year), 0])
   }
+  // Wikipedia can list a player twice under two spellings (Franck/Franky Tchaouna): same surname, year and first letters
+  extra = extra.filter((x, i) => !extra.slice(0, i).some(y => y[4] === x[4] && lastOf(y[1]) === lastOf(x[1]) && clean(y[1]).slice(0, 4) === clean(x[1]).slice(0, 4)))
   // keep squads believable: at most 36 players, dropping the weakest extras first
   extra.sort((x, y) => y[2] - x[2])
   extra = extra.slice(0, Math.max(0, 36 - list.length))
