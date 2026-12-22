@@ -2,12 +2,13 @@ import type { Game } from './types'
 import { CLUBS } from './generate'
 import { objectiveFor } from './season'
 import { linkFaces } from './faces'
+import { pickEleven } from './tactics'
 
 /** Bring a save from an older version up to date, or null if it can't be read. */
 export function migrate(raw: unknown): Game | null {
   const g = raw as Game & { version: number }
   if (!g || typeof g !== 'object' || !Array.isArray(g.teams) || !Array.isArray(g.players)) return null
-  if (g.version === 3) return linkFaces(g)
+  if (g.version === 3) return linkFaces(slotted(g))
   if (g.version !== 2) return null
   // version 2: clubs were created in the data file's order, so the index names the crest
   for (const t of g.teams) {
@@ -27,5 +28,15 @@ export function migrate(raw: unknown): Game | null {
   v3.objective = v3.myTeam >= 0 ? objectiveFor(v3, v3.myTeam) : { label: '', target: 99 }
   v3.board = 60
   v3.lastReport = null
-  return linkFaces(v3)
+  return linkFaces(slotted(v3))
+}
+
+/** Lineups used to be a plain list of eleven: put each player in the slot that suits him. */
+function slotted(g: Game): Game {
+  for (const t of g.teams) {
+    if (t.bench) continue
+    t.bench = []
+    if (t.lineup.length) t.lineup = pickEleven(g.players.filter(p => t.lineup.includes(p.id) && p.teamId === t.id), t.formation)
+  }
+  return g
 }
