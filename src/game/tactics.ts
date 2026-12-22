@@ -1,4 +1,5 @@
 import type { Formation, Player, Pos, Pressing, Team } from './types'
+import { otherRoles } from './roles'
 
 /** One place on the pitch. x: 0 left, 100 right. y: 0 own goal line, 100 the opponent's. */
 export interface Slot { role: string; pos: Pos; x: number; y: number }
@@ -57,17 +58,26 @@ for (const a of ['POR', ...Object.keys(WHERE)]) {
 
 /** Share of his value a player keeps in a role: 1 in his own, ~0.95 next door, ~0.55 at the other end, 0.35 in goal. */
 export const roleFit = (role: string, slot: string): number => FIT[role]?.[slot] ?? 0.35
+
+const SECOND_ROLE = 0.98
+/** The same for a player, who may know more than one role: a second role costs him next to nothing. */
+export function fitOf(p: Pick<Player, 'ea' | 'role'>, slot: string): number {
+  let best = roleFit(p.role, slot)
+  if (best === 1) return 1
+  for (const r of otherRoles(p)) best = Math.max(best, roleFit(r, slot) * SECOND_ROLE)
+  return best
+}
 export type FitBand = 'ok' | 'mid' | 'low'
-export const fitBand = (fit: number): FitBand => fit > 0.99 ? 'ok' : fit >= 0.89 ? 'mid' : 'low'
+export const fitBand = (fit: number): FitBand => fit >= SECOND_ROLE ? 'ok' : fit >= 0.89 ? 'mid' : 'low'
 /** Valutazione in a given role. */
-export const valueIn = (p: Player, slot: string) => Math.round(p.skill * roleFit(p.role, slot))
+export const valueIn = (p: Player, slot: string) => Math.round(p.skill * fitOf(p, slot))
 
 export const available = (p: Player) => p.injured === 0 && p.suspended === 0
 
 /** Selection score: skill, with tired players rested (below 85% condition they lose ground fast). */
 export const pickScore = (p: Player) => p.skill * (p.fitness >= 85 ? 1 : Math.pow(p.fitness / 85, 2))
 /** The same for a given role, leaning towards players who are at home in it. */
-export const scoreIn = (p: Player, slot: string) => pickScore(p) * roleFit(p.role, slot) ** 1.5
+export const scoreIn = (p: Player, slot: string) => pickScore(p) * fitOf(p, slot) ** 1.5
 
 /**
  * The best eleven for a formation, in slot order. Players in `keep` are in whatever happens.
