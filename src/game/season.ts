@@ -2,7 +2,8 @@ import type { Fixture, Game, Objective, Player, Pos, Team } from './types'
 import { int, shuffle, type Rng } from './rng'
 import { createMatch, finalRatings, playToEnd, possession, type Lookup, type MatchState } from './engine'
 import { fansFor, makePlayer, marketValue, MIN_AT, teamRating, wageFor } from './players'
-import { aiMarket } from './market'
+import { closeContracts, ensureMarket, FREE, wageBill } from './market'
+import { aiMarket } from './aimarket'
 import { news } from './news'
 import { LEAGUES, leagueOf, type LeagueId } from './leagues'
 
@@ -197,8 +198,7 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
     home.budget += gate
     if (home.id === g.myTeam) g.finance.gate += gate
   }
-  const wages = new Map<number, number>()
-  for (const p of g.players) wages.set(p.teamId, (wages.get(p.teamId) ?? 0) + p.salary)
+  const wages = wageBill(g)
   for (const t of g.teams) {
     const income = (t.tier === 1 ? leagueOf(t.league).tv : 200) + commercial(t)
     const w = wages.get(t.id) ?? 0
@@ -249,6 +249,9 @@ export function endSeason(g: Game, rng: Rng): void {
     news(g, `${l.name}: campione ${g.teams[top[0].team].name}. Salgono ${up.map(x => x.name).join(', ')}; scendono ${down.map(x => x.name).join(', ')}.`)
   }
 
+  // loans end and contracts run out before the summer window opens
+  closeContracts(g, rng)
+
   // ageing and development
   const retired: Player[] = []
   for (const p of g.players) {
@@ -256,11 +259,11 @@ export function endSeason(g: Game, rng: Rng): void {
     const delta = p.age <= 21 ? int(rng, 0, 5) : p.age <= 24 ? int(rng, -1, 3) : p.age <= 29 ? int(rng, -2, 1) : p.age <= 32 ? int(rng, -3, 0) : int(rng, -5, -1)
     p.skill = Math.max(30, Math.min(95, p.skill + delta))
     p.value = marketValue(p.skill, p.age)
-    // wages follow value slowly, as contracts get renewed
-    p.salary = Math.max(1, Math.round(p.salary * 0.8 + wageFor(p.value) * 0.2))
+    // elsewhere wages follow value slowly, as contracts get renewed; mine change only when I renew them
+    if (p.teamId !== g.myTeam) p.salary = Math.max(1, Math.round(p.salary * 0.8 + wageFor(p.value) * 0.2))
     p.goals = 0; p.assists = 0; p.apps = 0; p.yellows = 0; p.injured = 0; p.suspended = 0
     p.fitness = 100; p.rSum = 0; p.rN = 0; p.last = []
-    if (p.age >= 34 && rng() < 0.3 + (p.age - 34) * 0.2) retired.push(p)
+    if (p.age >= 34 && rng() < 0.3 + (p.age - 34) * 0.2 + (p.teamId === FREE ? 0.4 : 0)) retired.push(p)
   }
   const gone = new Set(retired.map(p => p.id))
   g.players = g.players.filter(p => !gone.has(p.id))
@@ -277,6 +280,8 @@ export function endSeason(g: Game, rng: Rng): void {
   g.round = 0
   g.finance = { gate: 0, wages: 0, transfers: 0, prizes: 0 }
   g.offers = []
+  g.talks = []
+  ensureMarket(g)
   for (const t of g.teams) { t.lineup = []; t.bench = []; t.morale = 60 }
   g.objective = objectiveFor(g, g.myTeam)
   g.lastReport = null

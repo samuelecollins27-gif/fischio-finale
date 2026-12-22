@@ -1,5 +1,5 @@
 import type { Game } from '../game/types'
-import { money, squadOf } from '../game/market'
+import { money, squadOf, wageBill } from '../game/market'
 import { commercial } from '../game/season'
 import { leagueOf } from '../game/leagues'
 
@@ -7,7 +7,7 @@ export function Finance({ game }: { game: Game }) {
   const me = game.teams[game.myTeam]
   const f = game.finance
   const squad = squadOf(game, me.id)
-  const wages = squad.reduce((s, p) => s + p.salary, 0)
+  const wages = wageBill(game).get(me.id) ?? 0
   const tv = me.tier === 1 ? leagueOf(me.league).tv : 200
   const perRound = tv + commercial(me)
   const gateAvg = Math.round(me.fans * 0.04)
@@ -34,11 +34,11 @@ export function Finance({ game }: { game: Game }) {
         <dl className="ledger">
           <dt>Stadio, diritti TV e sponsor</dt><dd>{money(f.gate)}</dd>
           <dt>Premi</dt><dd>{money(f.prizes)}</dd>
-          <dt>Saldo del mercato</dt><dd className={f.transfers < 0 ? 'neg' : ''}>{money(f.transfers)}</dd>
+          <dt>Saldo del mercato e buonuscite</dt><dd className={f.transfers < 0 ? 'neg' : ''}>{money(f.transfers)}</dd>
           <dt>Ingaggi pagati</dt><dd className="neg">{money(-f.wages)}</dd>
           <dt className="total">Risultato</dt><dd className={`total ${f.gate + f.prizes + f.transfers - f.wages < 0 ? 'neg' : ''}`}>{money(f.gate + f.prizes + f.transfers - f.wages)}</dd>
         </dl>
-        {me.budget < 0 && <p className="warn">Il club è in rosso: vendi qualcuno prima che la situazione peggiori.</p>}
+        {me.budget < 0 && <p className="warn">Il club è in rosso: metti in lista qualcuno prima che la situazione peggiori.</p>}
         <p className="hint">A fine stagione arrivano i premi in base alla posizione in classifica.</p>
       </section>
 

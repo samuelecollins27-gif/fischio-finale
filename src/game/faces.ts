@@ -9,7 +9,8 @@ export const faceUrl = (ea?: number): string | undefined => ea && withFace.has(e
 
 /** Careers saved before players had an EA id get it back from name and year of birth. */
 export function linkFaces(g: Game): Game {
-  if (g.players.some(p => p.ea !== undefined)) return g
+  const old = g.players.filter(p => p.ea === undefined)
+  if (!old.length) return g
   const byKey = new Map<string, number>()
   for (const c of CLUBS) {
     for (const [name, , , born, ea] of c.players) {
@@ -18,6 +19,6 @@ export function linkFaces(g: Game): Game {
       byKey.set(key, byKey.has(key) && byKey.get(key) !== ea ? 0 : ea ?? 0)
     }
   }
-  for (const p of g.players) p.ea = byKey.get(`${p.name}|${g.season - p.age}`) ?? 0
+  for (const p of old) p.ea = byKey.get(`${p.name}|${g.season - p.age}`) ?? 0
   return g
 }

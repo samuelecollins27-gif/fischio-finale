@@ -35,6 +35,58 @@ export interface Player {
   rSum: number
   rN: number
   last: number[]
+  /** year the contract runs out, in June */
+  until: number
+  /** price I ask for a listed player, k€; empty means his value */
+  ask?: number
+  /** I am looking for a club to take him on loan */
+  loanListed?: boolean
+  /** playing here on loan: teamId is the host, `from` the owner */
+  loan?: Loan
+  /** season he joined the club by transfer: clubs don't resell a new signing straight away */
+  joined?: number
+}
+
+export interface Loan {
+  from: number
+  /** share of the wages paid by the host club, 0–100 */
+  wagePct: number
+  /** agreed price to keep him, k€ */
+  option?: number
+}
+
+/** A bid from another club for one of my players. */
+export interface Offer {
+  kind: 'buy' | 'loan'
+  playerId: number
+  teamId: number
+  /** transfer fee, or 0 for a loan */
+  amount: number
+  /** the most the club would pay (never shown) */
+  max: number
+  /** last round it stands */
+  expires: number
+  /** they won't go any higher */
+  final?: boolean
+  wagePct?: number
+  option?: number
+}
+
+/** A negotiation I opened: first with the club, then with the player. */
+export interface Talk {
+  playerId: number
+  kind: 'buy' | 'loan' | 'free' | 'renew'
+  stage: 'club' | 'player' | 'broken'
+  /** patience left before they walk away */
+  tries: number
+  /** last thing they asked for: a fee, a wage share or a weekly wage, by stage */
+  counter?: number
+  /** fee agreed with the club */
+  fee?: number
+  /** what they told me last */
+  said: string
+  /** when broken: season * 100 + round from which I can try again */
+  again?: number
 }
 
 export type Mentality = 'difensiva' | 'equilibrata' | 'offensiva'
@@ -152,7 +204,13 @@ export interface Game {
   news: NewsItem[]
   history: SeasonRecord[]
   finance: Finance
-  offers: { playerId: number; teamId: number; amount: number }[]
+  offers: Offer[]
+  /** my open and broken negotiations */
+  talks: Talk[]
+  /** last round the market ran, to notice windows opening and closing in between */
+  marketRound?: number
+  /** player ids I keep an eye on */
+  watch: number[]
   nextPlayerId: number
   objective: Objective
   /** board confidence 0–100 */

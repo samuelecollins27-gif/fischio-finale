@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Game, Player, Pos } from '../game/types'
 import type { Nav } from '../App'
-import { money, squadOf } from '../game/market'
+import { FREE, money, squadOf, wageBill, yearsLeft } from '../game/market'
 import { currentLineup, MAX_SQUAD } from '../game/players'
 import { avgRating } from './format'
 import { Face, Fit, FormDots, Ovr, PosTag, Status, Voto } from './bits'
@@ -25,7 +25,8 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
   const all = squadOf(game, me.id)
   const xi = new Set(currentLineup(me, all))
   const squad = all.filter(p => !pos || p.pos === pos).sort(SORTS[sort])
-  const wages = all.reduce((s, p) => s + p.salary, 0)
+  const wages = wageBill(game).get(me.id) ?? 0
+  const away = game.players.filter(p => p.loan?.from === me.id && p.teamId !== FREE)
   const value = all.reduce((s, p) => s + p.value, 0)
   const avgAge = all.reduce((s, p) => s + p.age, 0) / all.length
 
@@ -66,6 +67,7 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
               {th('avg', 'Media')}
               {th('value', 'Valore', 'hide-m')}
               <th className="hide-m">Ingaggio</th>
+              <th className="hide-m">Contratto</th>
             </tr>
           </thead>
           <tbody>
@@ -88,11 +90,22 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
                 <td><Voto value={avgRating(p) === null ? null : Math.round(avgRating(p)! * 10) / 10} /></td>
                 <td className="hide-m num">{money(p.value)}</td>
                 <td className="hide-m num">{money(p.salary)}</td>
+                <td className={`hide-m ${yearsLeft(game, p) === 1 ? 'due' : ''}`}>{p.until}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {away.length > 0 && (
+        <section className="card mt">
+          <h2>In prestito altrove</h2>
+          <ul className="plist">
+            {away.map(p => (
+              <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><span>{p.name}</span><small>{game.teams[p.teamId].name}, {p.apps} presenze, {p.goals} gol</small><Ovr value={p.skill} /></button></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <p className="hint">Tocca un giocatore per la sua scheda. Il pallino verde indica i titolari della prossima partita.</p>
     </div>
   )
