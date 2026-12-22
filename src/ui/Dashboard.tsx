@@ -12,12 +12,14 @@ import { formOf } from '../game/engine'
 import { Bar, Crest, Face, Fit, Ovr, PosTag, Results, Status, Voto } from './bits'
 import { Icon } from './icons'
 import { avgRating, NEWS_FROM } from './format'
+import { LinkedText, TeamLink, useNames } from './links'
 
 export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip: () => void }) {
   const me = game.teams[game.myTeam]
   const friendly = nextFriendly(game)
   const f = friendly ?? myFixture(game)
   const friendlies = game.friendlies ?? []
+  const names = useNames(game)
   const table = standings(game, me.league, me.tier)
   const myRow = table.findIndex(r => r.team === me.id)
   const squad = squadOf(game, me.id)
@@ -54,9 +56,9 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
                 <span>{friendly ? 'Precampionato' : `${official!.comp ? matchLabel(official!) : me.tier === 1 ? l.name : l.lower}, ${slotLabel(official!.round, game.season)}`}, {!friendly && official!.neutral ? 'campo neutro' : f.home === me.id ? 'in casa' : 'in trasferta'}</span>
               </header>
               <div className="next-teams">
-                <div className="nt"><Crest team={home} size={84} /><b>{home.name}</b></div>
+                <TeamLink team={home} nav={nav} size={84} className="nt"><b>{home.name}</b></TeamLink>
                 <div className="led-board small" aria-hidden="true"><span className="led-txt">VS</span></div>
-                <div className="nt"><Crest team={away} size={84} /><b>{away.name}</b></div>
+                <TeamLink team={away} nav={nav} size={84} className="nt"><b>{away.name}</b></TeamLink>
               </div>
               <dl className="next-cmp">
                 <div><dt>Forza</dt><dd><Bar a={strength(game, home.id)} b={strength(game, away.id)} /></dd></div>
@@ -91,7 +93,7 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
               <div className="led-board"><span className="led-txt">{lastPlayed.hg}</span><span className="led-sep">-</span><span className="led-txt">{lastPlayed.ag}</span></div>
               <Crest team={game.teams[lastPlayed.away]} size={40} />
             </div>
-            <p className="last-names">{game.teams[lastPlayed.home].name} – {game.teams[lastPlayed.away].name}{extraNote(lastPlayed) && ` (${extraNote(lastPlayed)})`}</p>
+            <p className="last-names"><TeamLink team={game.teams[lastPlayed.home]} nav={nav} /> – <TeamLink team={game.teams[lastPlayed.away]} nav={nav} />{extraNote(lastPlayed) && ` (${extraNote(lastPlayed)})`}</p>
             {lastPlayed.comp && <p className="hint">{matchLabel(lastPlayed)}</p>}
             {rep && rep.home === lastPlayed.home && rep.away === lastPlayed.away && (
               <button className="btn-quiet full" onClick={nav.report}>Pagelle e statistiche</button>
@@ -115,9 +117,9 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
         <table className="grid compact">
           <tbody>
             {around.map(({ r, pos }) => (
-              <tr key={r.team} className={r.team === me.id ? 'mine' : ''}>
+              <tr key={r.team} className={`row-click ${r.team === me.id ? 'mine' : ''}`} onClick={() => nav.team(r.team)}>
                 <td className="pos-n">{pos}</td>
-                <td className="l name"><Crest team={game.teams[r.team]} size={20} /> {game.teams[r.team].name}</td>
+                <td className="l name"><TeamLink team={game.teams[r.team]} nav={nav} size={20} /></td>
                 <td>{r.p}</td>
                 <td className="dr">{r.gf - r.ga > 0 ? '+' : ''}{r.gf - r.ga}</td>
                 <td className="pts">{r.pts}</td>
@@ -150,7 +152,7 @@ export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip:
         <header className="card-head"><h2>Notizie</h2><button className="link" onClick={() => nav.go('inbox')}>Tutte</button></header>
         <ul className="news-mini">
           {game.news.slice(0, 5).map((n, i) => (
-            <li key={i}><span className={`from from-${n.kind ?? 'lega'}`}>{NEWS_FROM[n.kind ?? 'lega']}</span><p>{n.text}</p></li>
+            <li key={i}><span className={`from from-${n.kind ?? 'lega'}`}>{NEWS_FROM[n.kind ?? 'lega']}</span><p><LinkedText text={n.text} index={names} nav={nav} /></p></li>
           ))}
         </ul>
       </section>

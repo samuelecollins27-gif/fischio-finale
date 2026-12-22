@@ -1,9 +1,11 @@
 import type { Game } from '../game/types'
+import type { Nav } from '../App'
 import { money, squadOf, wageBill } from '../game/market'
 import { commercial } from '../game/season'
 import { leagueOf } from '../game/leagues'
+import { PlayerLink } from './links'
 
-export function Finance({ game }: { game: Game }) {
+export function Finance({ game, nav }: { game: Game; nav: Nav }) {
   const me = game.teams[game.myTeam]
   const f = game.finance
   const squad = squadOf(game, me.id)
@@ -46,7 +48,7 @@ export function Finance({ game }: { game: Game }) {
         <h2>Gli ingaggi più alti</h2>
         <ul className="wage-list">
           {top.map(p => (
-            <li key={p.id}><span>{p.name}</span><span className="wl-bar" style={{ width: `${(p.salary / top[0].salary) * 100}%` }} /><b>{money(p.salary)}</b></li>
+            <li key={p.id}><span><PlayerLink p={p} nav={nav} /></span><span className="wl-bar" style={{ width: `${(p.salary / top[0].salary) * 100}%` }} /><b>{money(p.salary)}</b></li>
           ))}
         </ul>
       </section>
