@@ -6,7 +6,7 @@ import { fillSquad, makeFixtures, ROUNDS } from './season'
 import { ensureMarket } from './market'
 import data from '../data/fc27.json'
 
-interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number][] }
+interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number, number?][] }
 export const CLUBS = (data as unknown as { clubs: ClubData[] }).clubs
 export const DATA_SOURCE = (data as { source: string }).source
 
