@@ -4,8 +4,11 @@ Un gioco manageriale di calcio leggero, nel browser: scegli un club dei cinque g
 prepara la partita e seguila minuto per minuto.
 
 Squadre e giocatori sono veri: Serie A, Premier League, LaLiga, Bundesliga e Ligue 1 della stagione 2026-27, con le
-rispettive serie cadette (198 club, circa 5.400 giocatori). Ruoli, età e overall vengono dalle valutazioni di
-EA SPORTS FC 27 (ea.com, scaricate il 21 dicembre 2026). Valori di mercato, ingaggi e bilanci sono stime del gioco. Gli stemmi vengono da EA SPORTS FC e, per Inter, Milan e
+rispettive serie cadette (198 club, circa 6.000 giocatori). Ruoli, età e overall vengono dalle valutazioni di
+EA SPORTS FC 27 (ea.com, scaricate il 21 dicembre 2026). Le rose sono completate con gli elenchi della prima squadra
+su Wikipedia e le date di nascita di Wikidata (CC BY-SA, 22 dicembre 2026): chi non ha la carta EA riceve un overall
+stimato dal livello della sua squadra e dall'età (`scripts/wiki-harvest.browser.js`, poi `scripts/merge-wiki.mjs` e
+`scripts/import-fc27.mjs`). Valori di mercato, ingaggi e bilanci sono stime del gioco. Gli stemmi vengono da EA SPORTS FC e, per Inter, Milan e
 Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un progetto amatoriale senza scopo di lucro.
 
 ## Come si gioca
@@ -16,11 +19,12 @@ Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un proget
   classifica, stato della rosa e notizie.
 - **Rosa**: valutazione, condizione fisica, ultimi voti, gol, assist e media voto; tocca un giocatore per la sua scheda
   (mettere in lista, cedere, comprare).
-- **Tattica**: campo con l'undici nel modulo scelto (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 4-5-1, 3-4-3), scambi con la panchina,
-  atteggiamento difensivo, equilibrato o offensivo.
+- **Tattica**: campo con dieci moduli. Tocca due giocatori, o trascina uno sull'altro, per scambiarli: due titolari, un titolare e
+  una riserva, panchina e tribuna. Ogni posto ha un ruolo e chi gioca fuori posizione rende meno; prima di scambiare vedi quanto
+  guadagni o perdi. Atteggiamento, pressing, rigorista e annulla. Se un titolare si fa male cambia solo il suo posto.
 - **Partita**: tutte le partite del turno si giocano insieme, minuto per minuto, sul tabellone a matrice di punti. Cronaca,
-  statistiche live (possesso, tiri, xG, angoli, falli, cartellini), voti live, grafico dell'andamento, cambi e atteggiamento
-  in corsa. Alla fine pagelle, migliore in campo e altri risultati.
+  statistiche live (possesso, tiri, xG, angoli, falli, cartellini), voti live, grafico dell'andamento, cambi, scambi di
+  posizione, modulo, pressing e atteggiamento in corsa. Alla fine pagelle, migliore in campo e altri risultati.
 - **Classifiche, calendario, mercato, finanze, notizie**: dieci campionati in parallelo con promozioni e retrocessioni,
   marcatori, assist e medie voto; mercato con filtri; bilancio; messaggi di direzione, staff, medico e mercato.
 - **Fine stagione**: premi, giudizio sull'obiettivo, i giovani crescono, i trentenni calano, qualcuno si ritira.

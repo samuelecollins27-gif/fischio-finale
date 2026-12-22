@@ -37,6 +37,9 @@ export interface Player {
 
 export type Mentality = 'difensiva' | 'equilibrata' | 'offensiva'
 
+/** How high the side hunts the ball. */
+export type Pressing = 'basso' | 'medio' | 'alto'
+
 export interface Team {
   id: number
   /** EA SPORTS FC team id, names the crest in public/crests */
@@ -57,11 +60,18 @@ export interface Team {
   mentality: Mentality
   /** 0–100, moves with results, worth a few percent on the pitch */
   morale: number
-  /** 11 player ids when the manager picked them; empty means automatic */
+  /** 11 player ids in slot order (see tactics.ts) when the manager picked them; empty means automatic */
   lineup: number[]
+  /** reserves the manager picked; the rest of the bench is automatic */
+  bench?: number[]
+  /** missing means medio */
+  pressing?: Pressing
+  /** penalty taker, when he is on the pitch */
+  penalty?: number
 }
 
 export type Formation = '4-4-2' | '4-3-3' | '4-2-3-1' | '3-5-2' | '5-3-2' | '4-5-1' | '3-4-3'
+  | '4-3-1-2' | '4-1-4-1' | '3-4-2-1'
 
 /** 'UCL', 'UEL', 'UECL', 'USC' (UEFA Super Cup), or a country code with '-CUP', '-LC' (league cup), '-SC' (super cup) */
 export type CompId = string

@@ -5,7 +5,7 @@ import { bestFormation, budgetFor, fansFor, marketValue, wageFor } from './playe
 import { fillSquad, makeFixtures, ROUNDS } from './season'
 import data from '../data/fc27.json'
 
-interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number][] }
+interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number, number?][] }
 export const CLUBS = (data as unknown as { clubs: ClubData[] }).clubs
 export const DATA_SOURCE = (data as { source: string }).source
 
@@ -35,7 +35,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
       id: teams.length, ea: c.ea, name: c.name, short: c.short, league: c.league, tier: c.tier, rep, colors: c.colors,
       budget: budgetFor(rep), fans: fansFor(rep, c.tier),
       formation: '4-4-2', mentality: 'equilibrata', morale: 60,
-      lineup: [],
+      lineup: [], bench: [],
     }
     teams.push(team)
     for (const [name, skill, ea, born] of c.players) {
