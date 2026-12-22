@@ -4,6 +4,8 @@ import { newGame, randomSeed, DATA_SOURCE } from '../game/generate'
 import { money, squadOf } from '../game/market'
 import { LEAGUES, leagueOf, type LeagueId } from '../game/leagues'
 import { divName, objectiveFor, seasonLabel, strength } from '../game/season'
+import { planFriendlies } from '../game/friendlies'
+import { news } from '../game/news'
 import { deleteCareer, listCareers, persistent, readFile, type CareerMeta } from '../save'
 import { Crest, Face, Ovr, PosTag } from './bits'
 import { Icon } from './icons'
@@ -30,7 +32,8 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
     g.manager = name.trim() || 'Mister'
     for (const p of g.players) if (p.teamId === teamId) p.forSale = false
     g.objective = objectiveFor(g, teamId)
-    g.news.unshift({ season: g.season, round: 0, kind: 'club', text: `Benvenuto, ${g.manager}. La società ti affida il ${g.teams[teamId].name}: l'obiettivo è ${g.objective.label.toLowerCase()}.` })
+    planFriendlies(g, Math.random)
+    news(g, `Benvenuto, ${g.manager}. La società ti affida il ${g.teams[teamId].name}: l'obiettivo è ${g.objective.label.toLowerCase()}.`, 'club')
     onCreate(g)
   }
 
@@ -93,7 +96,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
                       </span>
                       <span className="career-when">
                         <b>{seasonLabel(c.season)}</b>
-                        <span>{c.round === 0 ? 'prima giornata' : `dopo ${c.round} turni`}</span>
+                        <span>{c.pre ? 'precampionato' : c.round === 0 ? 'prima giornata' : `dopo ${c.round} turni`}</span>
                       </span>
                       <span className="career-go"><Icon name="arrow" /></span>
                     </button>

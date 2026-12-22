@@ -2,6 +2,7 @@ import type { Game } from '../game/types'
 import type { Nav } from '../App'
 import { squadOf } from '../game/market'
 import { myFixture, standings, strength } from '../game/season'
+import { nextFriendly } from '../game/friendlies'
 import { leagueOf } from '../game/leagues'
 import { available } from '../game/players'
 import { formOf } from '../game/engine'
@@ -9,15 +10,18 @@ import { Bar, Crest, Face, Fit, Ovr, PosTag, Results, Status, Voto } from './bit
 import { Icon } from './icons'
 import { avgRating, NEWS_FROM } from './format'
 
-export function Dashboard({ game, nav }: { game: Game; nav: Nav }) {
+export function Dashboard({ game, nav, onSkip }: { game: Game; nav: Nav; onSkip: () => void }) {
   const me = game.teams[game.myTeam]
-  const f = myFixture(game)
+  const friendly = nextFriendly(game)
+  const f = friendly ?? myFixture(game)
+  const friendlies = game.friendlies ?? []
   const table = standings(game, me.league, me.tier)
   const myRow = table.findIndex(r => r.team === me.id)
   const squad = squadOf(game, me.id)
   const l = leagueOf(me.league)
 
   const lastPlayed = game.fixtures.filter(x => x.hg !== undefined && (x.home === me.id || x.away === me.id)).sort((a, b) => b.round - a.round)[0]
+    ?? friendlies.findLast(x => x.hg !== undefined)
   const rep = game.lastReport
 
   const around = (() => {
@@ -42,8 +46,8 @@ export function Dashboard({ game, nav }: { game: Game; nav: Nav }) {
           return (
             <>
               <header className="next-head">
-                <span>Prossima partita</span>
-                <span>{f.home === me.id ? 'In casa' : 'In trasferta'}, {me.tier === 1 ? l.name : l.lower}</span>
+                <span>{friendly ? `Amichevole ${friendlies.indexOf(friendly) + 1} di ${friendlies.length}` : 'Prossima partita'}</span>
+                <span>{f.home === me.id ? 'In casa' : 'In trasferta'}, {friendly ? 'precampionato' : me.tier === 1 ? l.name : l.lower}</span>
               </header>
               <div className="next-teams">
                 <div className="nt"><Crest team={home} size={84} /><b>{home.name}</b></div>
@@ -53,13 +57,14 @@ export function Dashboard({ game, nav }: { game: Game; nav: Nav }) {
               <dl className="next-cmp">
                 <div><dt>Forza</dt><dd><Bar a={strength(game, home.id)} b={strength(game, away.id)} /></dd></div>
                 <div><dt>Morale</dt><dd><Bar a={home.morale} b={away.morale} /></dd></div>
-                <div><dt>Ultime</dt><dd className="next-form">
+                {!friendly && <div><dt>Ultime</dt><dd className="next-form">
                   <Results list={(f.home === me.id ? meRow : oppRow)?.form.slice(-5) ?? []} />
                   <Results list={(f.home === me.id ? oppRow : meRow)?.form.slice(-5) ?? []} />
-                </dd></div>
+                </dd></div>}
               </dl>
               <div className="next-actions">
                 <button className="btn-quiet" onClick={() => nav.go('tactics')}><Icon name="tactics" /> Prepara la formazione</button>
+                {friendly && <button className="btn-quiet" onClick={onSkip}><Icon name="ffwd" /> Salta le amichevoli</button>}
                 <button className="btn-primary" onClick={nav.play}><Icon name="whistle" /> Vai alla partita</button>
               </div>
             </>

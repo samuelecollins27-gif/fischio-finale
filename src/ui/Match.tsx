@@ -3,6 +3,7 @@ import type { Formation, Game, Mentality, Player, Pressing } from '../game/types
 import type { Nav } from '../App'
 import { moveTo, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
+import { finishFriendly, nextFriendly, startFriendly } from '../game/friendlies'
 import { Bar, Crest, Face, Fit, OtherRoles, Ovr, PosTag, Voto } from './bits'
 import { FORMATIONS } from '../game/players'
 import { fitOf } from '../game/tactics'
@@ -32,8 +33,9 @@ export function Momentum({ values, events, minutes = 95 }: { values: number[]; e
 
 export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn: (g: Game) => void) => void }) {
   const players = useMemo(() => lookup(game), [game])
+  const [friendly] = useState(() => !!nextFriendly(game))
   // the round's matches are mutable simulation state; `tick` re-renders after each minute
-  const [ms] = useState(() => startRound(game))
+  const [ms] = useState(() => friendly ? [startFriendly(game)] : startRound(game))
   const [, setTick] = useState(0)
   const [phase, setPhase] = useState<Phase>('pre')
   const [speed, setSpeed] = useState(1)
@@ -132,7 +134,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
             <span className="led-txt">{mine.sides[0].goals}</span><span className="led-sep">-</span><span className="led-txt">{mine.sides[1].goals}</span>
           </div>
           <div className="sb-clock"><span className="led-board clock"><span className="led-txt">{clock}'</span></span>
-            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : 'In corso'}</span>
+            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : 'In corso'}{friendly && ', amichevole'}</span>
           </div>
         </div>
         <div className="sb-team">
@@ -147,7 +149,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
         {phase === 'pre' && <button className="btn-primary big" onClick={() => setPhase('run')}><Icon name="whistle" /> Calcio d'inizio</button>}
         {phase === 'run' && <button className="btn-quiet" onClick={() => setPhase('pause')}><Icon name="pause" /> Pausa</button>}
         {(phase === 'pause' || phase === 'half') && <button className="btn-primary" onClick={() => { setOutPick(null); setPhase('run') }}><Icon name="play" /> {phase === 'half' ? 'Secondo tempo' : 'Riprendi'}</button>}
-        {phase === 'end' && <button className="btn-primary big" onClick={() => onDone(g => finishRound(g, ms, Math.random))}>Pagelle e risultati <Icon name="arrow" /></button>}
+        {phase === 'end' && <button className="btn-primary big" onClick={() => onDone(g => friendly ? finishFriendly(g, mine, Math.random) : finishRound(g, ms, Math.random))}>Pagelle e risultati <Icon name="arrow" /></button>}
         {live && (
           <>
             <div className="seg" role="radiogroup" aria-label="Velocità">
@@ -259,7 +261,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
             <DragGhost ghost={ghost} player={ghost ? players.get(ghost.id) : undefined} />
           </section>
 
-          <section className="card scores-card">
+          {!friendly && <section className="card scores-card">
             <h2>{divName(meT)}</h2>
             <Scores list={sameDiv} game={game} />
             {otherDivs.map(({ d, list }) => (
@@ -268,7 +270,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
                 <Scores list={list} game={game} />
               </details>
             ))}
-          </section>
+          </section>}
         </div>
       )}
     </div>
