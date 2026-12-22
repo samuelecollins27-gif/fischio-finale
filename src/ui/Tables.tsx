@@ -4,7 +4,7 @@ import type { Nav } from '../App'
 import { standings } from '../game/season'
 import { isMajor, LEAGUES, leagueOf, MAJORS, type LeagueId } from '../game/leagues'
 import { placesOf } from '../game/cups'
-import { Crest, Results, Voto } from './bits'
+import { Crest, Face, Results, Voto } from './bits'
 import { avgRating } from './format'
 
 type Stat = 'goals' | 'assists' | 'avg'
@@ -91,6 +91,7 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
                 <li key={p.id} className={p.teamId === me.id ? 'mine' : ''}>
                   <span className="ll-n">{i + 1}</span>
                   <Crest team={game.teams[p.teamId]} size={20} />
+                  <Face p={p} size={28} />
                   <button className="ll-name" onClick={() => nav.player(p.id)}>{p.name}</button>
                   <b>{v}</b>
                 </li>

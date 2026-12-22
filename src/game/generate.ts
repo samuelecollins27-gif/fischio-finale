@@ -5,6 +5,7 @@ import { squads } from './quick'
 import { bestFormation, budgetFor, fansFor, marketValue, wageFor } from './players'
 import { fillSquad, makeFixtures, ROUNDS } from './season'
 import { startCups } from './cups'
+import { ensureMarket } from './market'
 import data from '../data/fc27.json'
 import world from '../data/world.json'
 
@@ -38,14 +39,14 @@ export function addClub(g: Pick<Game, 'teams' | 'players' | 'nextPlayerId'>, c: 
     lineup: [], bench: [],
   }
   g.teams.push(team)
-  for (const [name, skill, ea, born] of c.players) {
-    const [pos, role] = ROLE[ea] ?? ['C', 'CC']
+  for (const [name, skill, eaPos, born, ea] of c.players) {
+    const [pos, role] = ROLE[eaPos] ?? ['C', 'CC']
     const age = year - born
     const value = marketValue(skill, age)
     g.players.push({
-      id: g.nextPlayerId++, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
+      id: g.nextPlayerId++, ea: ea ?? 0, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
       forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
-      assists: 0, fitness: 100, rSum: 0, rN: 0, last: [],
+      assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
     })
   }
   return team
@@ -63,7 +64,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
   const g: Game = {
     version: 4, id: `c${seed.toString(36)}${Date.now().toString(36)}`, created: Date.now(), manager, season: FIRST_SEASON_YEAR, round: 0, rounds: ROUNDS,
     myTeam: -1, teams, players, fixtures: makeFixtures(teams, rng), news: [], history: [],
-    finance: { gate: 0, wages: 0, transfers: 0, prizes: 0 }, offers: [], nextPlayerId: world.nextPlayerId,
+    finance: { gate: 0, wages: 0, transfers: 0, prizes: 0 }, offers: [], talks: [], watch: [], nextPlayerId: world.nextPlayerId,
     objective: { label: '', target: 99 }, board: 60, lastReport: null,
     cups: [], euroPools: {}, coeff: startCoefficients(), euroPoints: {},
   }
@@ -73,6 +74,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
     fillSquad(g, t, rng, bySquad[t.id])
     t.formation = bestFormation(bySquad[t.id])
   }
+  ensureMarket(g)
   startCups(g, rng)
   return g
 }

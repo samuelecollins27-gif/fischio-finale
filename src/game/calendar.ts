@@ -46,6 +46,12 @@ export const slotAt = (key: string) => index.get(key)!
 /** Slot of the i-th league matchday. */
 export const leagueSlot = (i: number) => slotAt(`G${i}`)
 
+/** Slot of the n-th league matchday from `round` on, that round included. */
+export function matchdayFrom(round: number, n: number): number {
+  for (let r = round; r < ROUNDS; r++) if (SLOTS[r].kind === 'league' && --n <= 0) return r
+  return ROUNDS - 1
+}
+
 /** Real date of a slot; later seasons keep the same weekday. */
 export function slotDate(round: number, season: number): Date {
   const d = SLOTS[Math.max(0, Math.min(ROUNDS - 1, round))].date

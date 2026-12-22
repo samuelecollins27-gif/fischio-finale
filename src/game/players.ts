@@ -31,9 +31,9 @@ export function makePlayer(rng: Rng, id: number, team: Team, pos: Pos, level: nu
   const skill = Math.max(25, Math.min(95, Math.round(level + (rng() - 0.5) * 18 + (age >= 24 && age <= 30 ? 2 : 0) - (age < 20 ? 6 : 0))))
   const value = marketValue(skill, age)
   return {
-    id, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, teamId: team.id,
+    id, ea: 0, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, teamId: team.id,
     value, salary: wageFor(value), forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
-    assists: 0, fitness: 100, rSum: 0, rN: 0, last: [],
+    assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
   }
 }
 
@@ -41,7 +41,7 @@ export const DEFAULT_ROLE: Record<Pos, string> = { P: 'POR', D: 'DC', C: 'CC', A
 export const SQUAD_SHAPE: Record<Pos, number> = { P: 3, D: 8, C: 8, A: 5 }
 export const MIN_AT: Record<Pos, number> = { P: 1, D: 4, C: 4, A: 2 }
 export const MIN_SQUAD = 16
-export const MAX_SQUAD = 30
+export const MAX_SQUAD = 40
 
 export function shape(f: Formation): Record<Pos, number> {
   const parts = f.split('-').map(Number)

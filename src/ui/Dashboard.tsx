@@ -8,7 +8,7 @@ import { slotLabel } from '../game/calendar'
 import { extraNote } from './Cups'
 import { available } from '../game/players'
 import { formOf } from '../game/engine'
-import { Bar, Crest, Fit, Ovr, PosTag, Results, Status, Voto } from './bits'
+import { Bar, Crest, Face, Fit, Ovr, PosTag, Results, Status, Voto } from './bits'
 import { Icon } from './icons'
 import { avgRating, NEWS_FROM } from './format'
 
@@ -126,10 +126,10 @@ export function Dashboard({ game, nav }: { game: Game; nav: Nav }) {
         {out.length === 0 && tired.length === 0 ? <p className="empty">Tutti disponibili e in forma.</p> : (
           <ul className="plist">
             {out.map(p => (
-              <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><span>{p.name}</span><Status p={p} /></button></li>
+              <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span>{p.name}</span><Status p={p} /></button></li>
             ))}
             {tired.map(p => (
-              <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><span>{p.name}</span><Fit value={p.fitness} wide /></button></li>
+              <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span>{p.name}</span><Fit value={p.fitness} wide /></button></li>
             ))}
           </ul>
         )}
@@ -153,7 +153,7 @@ export function Dashboard({ game, nav }: { game: Game; nav: Nav }) {
         <header className="card-head"><h2>I più in forma</h2><button className="link" onClick={() => nav.go('tactics')}>Tattica</button></header>
         <ul className="plist">
           {[...squad].filter(p => p.last.length).sort((a, b) => formOf(b) - formOf(a)).slice(0, 4).map(p => (
-            <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><span>{p.name}</span><Ovr value={p.skill} /><Voto value={Math.round(formOf(p) * 2) / 2} /></button></li>
+            <li key={p.id}><button onClick={() => nav.player(p.id)}><PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span>{p.name}</span><Ovr value={p.skill} /><Voto value={Math.round(formOf(p) * 2) / 2} /></button></li>
           ))}
         </ul>
         {!squad.some(p => p.last.length) && <p className="empty">La forma si vede dopo la prima giornata.</p>}

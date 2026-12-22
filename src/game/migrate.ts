@@ -6,14 +6,16 @@ import { LEAGUE_ROUNDS, leagueSlot, ROUNDS, SLOTS } from './calendar'
 import { isMajor } from './leagues'
 import { bestFormation } from './players'
 import { quickPlay, squads } from './quick'
+import { ensureMarket } from './market'
+import { linkFaces } from './faces'
 import { pickEleven } from './tactics'
 
 /** Bring a save from an older version up to date, or null if it can't be read. */
 export function migrate(raw: unknown): Game | null {
   const g = raw as Game & { version: number }
   if (!g || typeof g !== 'object' || !Array.isArray(g.teams) || !Array.isArray(g.players)) return null
-  if (g.version === 4) return slotted(g)
-  if (g.version === 3) return widened(slotted(g))
+  if (g.version === 4) return linkFaces(slotted(g))
+  if (g.version === 3) return linkFaces(widened(slotted(g)))
   if (g.version !== 2) return null
   // version 2: clubs were created in the data file's order, so the index names the crest
   for (const t of g.teams) {
@@ -33,16 +35,17 @@ export function migrate(raw: unknown): Game | null {
   v3.objective = v3.myTeam >= 0 ? objectiveFor(v3, v3.myTeam) : { label: '', target: 99 }
   v3.board = 60
   v3.lastReport = null
-  return widened(slotted(v3))
+  return linkFaces(widened(slotted(v3)))
 }
 
-/** Lineups used to be a plain list of eleven: put each player in the slot that suits him. */
+/** Lineups used to be a plain list of eleven, and there were no contracts: put each player in the slot that suits him. */
 function slotted(g: Game): Game {
   for (const t of g.teams) {
     if (t.bench) continue
     t.bench = []
     if (t.lineup.length) t.lineup = pickEleven(g.players.filter(p => t.lineup.includes(p.id) && p.teamId === t.id), t.formation)
   }
+  ensureMarket(g)
   return g
 }
 
@@ -65,6 +68,7 @@ function widened(old: Game): Game {
   const added = CLUBS.filter(c => !isMajor(c.league) && !known.has(c.ea)).map(c => addClub(g, c, g.season))
   const bySquad = squads(g)
   for (const t of added) { fillSquad(g, t, rng, bySquad[t.id]); t.formation = bestFormation(bySquad[t.id]) }
+  ensureMarket(g)
   g.fixtures.push(...makeFixtures(added, rng))
   g.fixtures.sort((a, b) => a.round - b.round)
   const news = g.news

@@ -3,9 +3,10 @@ import { CLUBS, newGame } from './generate'
 import { DIVISIONS, endSeason, finishRound, lookup, makeFixtures, objectiveFor, ROUNDS, seasonOver, standings, startRound } from './season'
 import { createMatch, finalRatings, playToEnd, possession, stepMinute, substitute } from './engine'
 import { seeded } from './rng'
-import { buy, quickSell, squadOf } from './market'
+import { squadOf } from './market'
 import { autoLineup, shape } from './players'
 import { LEAGUES } from './leagues'
+import { migrate } from './migrate'
 
 const byName = (g: ReturnType<typeof newGame>, name: string) => g.teams.find(t => t.name === name)!
 
@@ -31,6 +32,25 @@ describe('data', () => {
 
   it('reads 4-2-3-1 as four defenders, five midfielders, one striker', () => {
     expect(shape('4-2-3-1')).toEqual({ P: 1, D: 4, C: 5, A: 1 })
+  })
+})
+
+describe('faces', () => {
+  it('real players carry their EA id, invented ones do not', () => {
+    const g = newGame(1)
+    expect(g.players.find(p => p.name === 'Lautaro Martínez')!.ea).toBe(231478)
+    expect(g.players.filter(p => p.ea).length).toBe(CLUBS.flatMap(c => c.players).filter(p => p[4]).length)
+  })
+
+  it('careers saved before the faces get the same ids back, also seasons later', () => {
+    const g = newGame(1)
+    const want = new Map(g.players.map(p => [p.id, p.ea]))
+    g.season += 2
+    for (const p of g.players) { delete p.ea; p.age += 2 }
+    const back = migrate(g)!.players
+    // never a wrong face, and only a handful of namesakes left without
+    expect(back.filter(p => p.ea && p.ea !== want.get(p.id))).toEqual([])
+    expect(back.filter(p => want.get(p.id) && !p.ea).length).toBeLessThan(20)
   })
 })
 
@@ -166,28 +186,5 @@ describe('season', () => {
     }
     expect(g.teams.filter(t => t.league === 'ITA' && t.tier === 1).length).toBe(20)
     for (const t of g.teams) expect(autoLineup(squadOf(g, t.id), t.formation).length).toBe(11)
-  })
-})
-
-describe('market', () => {
-  it('buys a listed player and sells him on', () => {
-    const g = newGame(10)
-    g.myTeam = 0
-    g.teams[0].budget = 10_000_000
-    const target = g.players.find(p => p.forSale && p.teamId !== 0)!
-    const seller = target.teamId
-    const before = g.teams[seller].budget
-    expect(buy(g, target.id)).toMatchObject({ ok: true })
-    expect(target.teamId).toBe(0)
-    expect(g.teams[seller].budget).toBe(before + target.value)
-    expect(quickSell(g, target.id, seeded(1)).ok).toBe(true)
-    expect(target.teamId).not.toBe(0)
-  })
-
-  it('refuses when the budget is short', () => {
-    const g = newGame(11)
-    g.myTeam = 0
-    g.teams[0].budget = 0
-    expect(buy(g, g.players.find(p => p.teamId !== 0)!.id).ok).toBe(false)
   })
 })

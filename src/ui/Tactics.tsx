@@ -6,7 +6,7 @@ import { FORMATIONS } from '../game/players'
 import { available, changeFormation, currentBench, currentLineup, fitBand, roleFit, scoreIn, SLOTS, swapPlayers, valueIn } from '../game/tactics'
 import { powers, surname } from '../game/engine'
 import { lookup } from '../game/season'
-import { Fit, Ovr, PosTag, Status } from './bits'
+import { Face, Fit, Ovr, PosTag, Status } from './bits'
 import { DragGhost, Pitch, useSwapDrag } from './Pitch'
 
 const MENTALITIES: [Mentality, string, string][] = [
@@ -93,6 +93,7 @@ export function Tactics({ game, update, nav }: { game: Game; update: Update; nav
     <li key={p.id}>
       <button data-pid={p.id} data-scroll="" className={sel?.id === p.id ? 'sel' : ''} onClick={() => tap(p)} aria-pressed={sel?.id === p.id}>
         <PosTag pos={p.pos} role={p.role} />
+        <Face p={p} size={30} />
         <span className="bl-name">{p.name}</span>
         {!available(p) ? <Status p={p} /> : active && group(active.id) === 'xi' ? <Delta n={gain(active, p)} /> : <Fit value={p.fitness} />}
         <Ovr value={p.skill} />
@@ -121,6 +122,7 @@ export function Tactics({ game, update, nav }: { game: Game; update: Update; nav
               {suggestions.map(p => (
                 <button key={p.id} onClick={() => swap(sel.id, p.id)}>
                   <PosTag pos={p.pos} role={roleOf(p.id) ?? p.role} />
+                  <Face p={p} size={28} />
                   <span className="sw-name">{surname(p)}</span>
                   <Fit value={p.fitness} />
                   <Delta n={gain(sel, p)} />

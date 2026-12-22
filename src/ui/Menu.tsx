@@ -7,7 +7,7 @@ import { isMajor, LEAGUES, leagueOf, MAJORS, type LeagueId } from '../game/leagu
 import { divName, objectiveFor, seasonLabel, strength } from '../game/season'
 import { slotLabel } from '../game/calendar'
 import { deleteCareer, listCareers, persistent, readFile, type CareerMeta } from '../save'
-import { Crest, Ovr, PosTag } from './bits'
+import { Crest, Face, Ovr, PosTag } from './bits'
 import { Icon } from './icons'
 import logo from './logo.svg'
 
@@ -227,7 +227,7 @@ function ClubPick({ world, league, tier, setTier, picked, setPicked, onBack, onS
             <p className="cd-obj"><span>Obiettivo della società</span><b>{sel.obj.label}</b></p>
             <h3>I migliori</h3>
             <ul className="cd-stars">
-              {stars.map(p => <li key={p.id}><PosTag pos={p.pos} role={p.role} /><span>{p.name}</span><small>{p.age} anni</small><Ovr value={p.skill} /></li>)}
+              {stars.map(p => <li key={p.id}><PosTag pos={p.pos} role={p.role} /><Face p={p} size={30} /><span>{p.name}</span><small>{p.age} anni</small><Ovr value={p.skill} /></li>)}
             </ul>
             <button className="btn-primary big full" onClick={() => onSign(sel.t.id)}>Firma con il {sel.t.name}</button>
           </aside>
