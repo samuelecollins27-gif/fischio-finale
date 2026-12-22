@@ -9,7 +9,7 @@ import { ensureMarket } from './market'
 import data from '../data/fc27.json'
 import world from '../data/world.json'
 
-export interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number, number?][] }
+export interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number, number?][]; /** strength of a club whose squad isn't known */ level?: number }
 /** The big five with their second tiers, then the other top flights of Europe. */
 export const CLUBS = [...(data as unknown as { clubs: ClubData[] }).clubs, ...(world as unknown as { clubs: ClubData[] }).clubs]
 export const DATA_SOURCE = (data as { source: string }).source
@@ -31,7 +31,7 @@ export function repOf(skills: number[]): number {
 
 /** Put a club and its squad into the game. Returns the team. */
 export function addClub(g: Pick<Game, 'teams' | 'players' | 'nextPlayerId'>, c: ClubData, year = FIRST_SEASON_YEAR): Team {
-  const rep = repOf(c.players.map(p => p[1]))
+  const rep = c.level ?? repOf(c.players.map(p => p[1]))
   const team: Team = {
     id: g.teams.length, ea: c.ea, name: c.name, short: c.short, league: c.league, tier: c.tier, rep, colors: c.colors,
     budget: budgetFor(rep), fans: isMajor(c.league) ? fansFor(rep, c.tier) : Math.round(fansFor(rep, c.tier) * Math.min(1, 0.15 + leagueOf(c.league).coeff / 70) / 100) * 100,

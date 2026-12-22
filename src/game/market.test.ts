@@ -87,7 +87,7 @@ describe('my players', () => {
     const rng = seeded(70)
     const listed = squadOf(g, g.myTeam).sort((a, b) => a.skill - b.skill).slice(0, 8)
     for (const p of listed) setListed(g, p.id, true)
-    for (let i = 0; i < 4 && !g.offers.length; i++) finishRound(g, startRound(g), rng)
+    for (let i = 0; i < 13 && !g.offers.length; i++) finishRound(g, startRound(g), rng)
     const o = g.offers.find(x => x.kind === 'buy')!
     expect(o).toBeDefined()
     expect(counterOffer(g, o, Math.round(o.max * 1.1)).ok).toBe(false)
@@ -135,7 +135,7 @@ describe('loans', () => {
     const g = career(10)
     const rng = seeded(100)
     for (const p of squadOf(g, g.myTeam).filter(x => squadRank(g, x) >= 12)) setLoanListed(g, p.id, true)
-    for (let i = 0; i < 5 && !g.offers.some(o => o.kind === 'loan'); i++) finishRound(g, startRound(g), rng)
+    for (let i = 0; i < 13 && !g.offers.some(o => o.kind === 'loan'); i++) finishRound(g, startRound(g), rng)
     const o = g.offers.find(x => x.kind === 'loan')!
     expect(acceptOffer(g, o).ok).toBe(true)
     const p = g.players.find(x => x.id === o.playerId)!

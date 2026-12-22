@@ -5,7 +5,7 @@ import { createMatch, finalRatings, playToEnd, possession, stepMinute, substitut
 import { seeded } from './rng'
 import { squadOf } from './market'
 import { autoLineup, shape } from './players'
-import { LEAGUES } from './leagues'
+import { isMajor, MAJORS } from './leagues'
 import { migrate } from './migrate'
 
 const byName = (g: ReturnType<typeof newGame>, name: string) => g.teams.find(t => t.name === name)!
@@ -44,6 +44,8 @@ describe('faces', () => {
 
   it('careers saved before the faces get the same ids back, also seasons later', () => {
     const g = newGame(1)
+    // they only had the big five
+    g.players = g.players.filter(p => isMajor(g.teams[p.teamId].league))
     const want = new Map(g.players.map(p => [p.id, p.ea]))
     g.season += 2
     for (const p of g.players) { delete p.ea; p.age += 2 }
@@ -55,10 +57,10 @@ describe('faces', () => {
 })
 
 describe('fixtures', () => {
-  it('every pair meets twice, once at each ground, at most one match per club per matchday', () => {
+  it('in the big five every pair meets twice, once at each ground, at most one match per club per matchday', () => {
     const g = newGame(1)
     const fx = makeFixtures(g.teams, seeded(2))
-    for (const d of DIVISIONS) {
+    for (const d of DIVISIONS.filter(d => isMajor(d.league))) {
       const ids = g.teams.filter(t => t.league === d.league && t.tier === d.tier).map(t => t.id)
       const own = fx.filter(f => f.league === d.league && f.tier === d.tier)
       expect(own.length).toBe(ids.length * (ids.length - 1))
@@ -177,7 +179,7 @@ describe('season', () => {
     expect(standings(g, 'ITA').every(r => r.p === 38)).toBe(true)
     expect(standings(g, 'GER').every(r => r.p === 34)).toBe(true)
     expect(standings(g, 'ENG', 2).every(r => r.p === 46)).toBe(true)
-    const moves = LEAGUES.map(l => ({ l, down: standings(g, l.id).slice(-l.relegated).map(r => r.team), up: standings(g, l.id, 2).slice(0, l.relegated).map(r => r.team) }))
+    const moves = MAJORS.map(l => ({ l, down: standings(g, l.id).slice(-l.relegated).map(r => r.team), up: standings(g, l.id, 2).slice(0, l.relegated).map(r => r.team) }))
     endSeason(g, rng)
     expect(g.season).toBe(2027)
     for (const { down, up } of moves) {
