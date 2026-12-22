@@ -1,16 +1,39 @@
 import { useState } from 'react'
-import type { Fixture, Game } from '../game/types'
+import type { Fixture, Friendly, Game } from '../game/types'
 import type { Nav } from '../App'
+import { nextFriendly } from '../game/friendlies'
 import { Crest } from './bits'
 
 export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
   const me = game.teams[game.myTeam]
   const mine = game.fixtures.filter(f => f.home === me.id || f.away === me.id).sort((a, b) => a.round - b.round)
-  const next = mine.find(f => f.hg === undefined)
+  const friendlies = game.friendlies ?? []
+  const pre = nextFriendly(game)
+  const next = pre ?? mine.find(f => f.hg === undefined)
   const div = game.fixtures.filter(f => f.league === me.league && f.tier === me.tier)
   const slots = [...new Set(div.map(f => f.round))].sort((a, b) => a - b)
   const [view, setView] = useState<'mine' | 'all'>('mine')
   const [md, setMd] = useState(() => Math.max(0, slots.findLastIndex(r => div.some(f => f.round === r && f.hg !== undefined))))
+
+  const row = (f: Fixture | Friendly, n: number, friendly = false) => {
+    const home = f.home === me.id
+    const opp = game.teams[home ? f.away : f.home]
+    const played = f.hg !== undefined
+    const [gf, ga] = home ? [f.hg!, f.ag!] : [f.ag!, f.hg!]
+    const res = !played ? '' : gf > ga ? 'V' : gf < ga ? 'P' : 'N'
+    const r = game.lastReport
+    const isLast = played && r && !!r.friendly === friendly && r.home === f.home && r.away === f.away && r.season === game.season
+    return (
+      <li key={n} className={`${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
+        <span className="fx-md">{n}</span>
+        <span className={`fx-ha ${home ? 'h' : 'a'}`}>{home ? 'C' : 'T'}</span>
+        <span className="fx-opp"><Crest team={opp} size={26} /> {opp.name}</span>
+        <span className="fx-score">{played ? `${f.hg} – ${f.ag}` : f === next ? 'prossima' : ''}</span>
+        {res ? <span className={`res res-${res}`}>{res}</span> : <span />}
+        {isLast ? <button className="link small" onClick={nav.report}>Pagelle</button> : <span />}
+      </li>
+    )
+  }
 
   return (
     <div className="calendar">
@@ -20,26 +43,16 @@ export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
       </div>
 
       {view === 'mine' ? (
+        <>
+        {friendlies.length > 0 && <>
+          <h2 className="fx-head">Amichevoli precampionato</h2>
+          <ol className="fixtures">{friendlies.map((f, i) => row(f, i + 1, true))}</ol>
+          <h2 className="fx-head">Campionato</h2>
+        </>}
         <ol className="fixtures">
-          {mine.map((f, i) => {
-            const home = f.home === me.id
-            const opp = game.teams[home ? f.away : f.home]
-            const played = f.hg !== undefined
-            const [gf, ga] = home ? [f.hg!, f.ag!] : [f.ag!, f.hg!]
-            const res = !played ? '' : gf > ga ? 'V' : gf < ga ? 'P' : 'N'
-            const isLast = played && game.lastReport && game.lastReport.home === f.home && game.lastReport.away === f.away && game.lastReport.season === game.season
-            return (
-              <li key={f.round} className={`${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
-                <span className="fx-md">{i + 1}</span>
-                <span className={`fx-ha ${home ? 'h' : 'a'}`}>{home ? 'C' : 'T'}</span>
-                <span className="fx-opp"><Crest team={opp} size={26} /> {opp.name}</span>
-                <span className="fx-score">{played ? `${f.hg} – ${f.ag}` : f === next ? 'prossima' : ''}</span>
-                {res ? <span className={`res res-${res}`}>{res}</span> : <span />}
-                {isLast ? <button className="link small" onClick={nav.report}>Pagelle</button> : <span />}
-              </li>
-            )
-          })}
+          {mine.map((f, i) => row(f, i + 1))}
         </ol>
+        </>
       ) : (
         <section className="matchday">
           <div className="md-nav">

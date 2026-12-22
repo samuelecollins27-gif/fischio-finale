@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Game, NewsKind } from '../game/types'
 import type { Nav, Update } from '../App'
 import { seasonLabel } from '../game/season'
+import { newsWhen } from '../game/news'
 import { Offers } from './Offers'
 import { NEWS_FROM } from './format'
 
@@ -23,7 +24,7 @@ export function Inbox({ game, update, nav }: { game: Game; update: Update; nav: 
             <li key={i}>
               <span className={`from from-${n.kind ?? 'lega'}`}>{NEWS_FROM[n.kind ?? 'lega']}</span>
               <p>{n.text}</p>
-              <small>{seasonLabel(n.season)}, {n.round === 0 ? 'precampionato' : `turno ${n.round}`}</small>
+              <small>{seasonLabel(n.season)}, {newsWhen(game, n)}</small>
             </li>
           ))}
         </ul>
