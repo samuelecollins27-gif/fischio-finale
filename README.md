@@ -53,6 +53,10 @@ Il codice del gioco è in `src/game/` (senza React, testato con Vitest); l'inter
 `node scripts/import-fc27.mjs` lo trasforma in `src/data/fc27.json`, che il gioco carica. Nomi italiani, sigle e colori
 dei club sono nello script.
 
+I ritratti dei giocatori vengono da EA SPORTS FC e stanno in `public/faces/<id EA>.webp`. Dopo aver cambiato le rose,
+`python3 scripts/fetch-faces.py` (serve Pillow) scarica quelli nuovi e aggiorna `src/data/faces.json`; chi non ha un ritratto
+appare con una sagoma.
+
 ## Sviluppo
 
 ```sh

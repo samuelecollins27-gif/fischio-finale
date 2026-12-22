@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Player, Pos, Team } from '../game/types'
 import { formOf } from '../game/engine'
+import { faceUrl } from '../game/faces'
 import { POS_NAME, voto } from './format'
 
 
@@ -16,6 +17,20 @@ export function Crest({ team, size = 22 }: { team: Team; size?: number }) {
       <path d="M12 1.5 21 4v7.5c0 5.2-3.8 9.3-9 11-5.2-1.7-9-5.8-9-11V4z" fill={a} stroke={b} strokeWidth="1.6" />
       <path d="M12 3v18.3" stroke={b} strokeWidth="3" opacity=".9" />
     </svg>
+  )
+}
+
+/** The player's portrait, or a silhouette when there is none. */
+export function Face({ p, size = 32 }: { p: Player; size?: number }) {
+  // remember which player failed, so a reused component starts over with the next one
+  const [broken, setBroken] = useState<number>()
+  const url = broken === p.ea ? undefined : faceUrl(p.ea)
+  return (
+    <span className="face" style={{ width: size, height: size }} aria-hidden="true">
+      {url
+        ? <img src={url} alt="" loading="lazy" decoding="async" onError={() => setBroken(p.ea)} />
+        : <svg viewBox="0 0 24 24"><circle cx="12" cy="9.5" r="4.6" /><path d="M2.5 24c.6-5.6 4.4-8.4 9.5-8.4s8.9 2.8 9.5 8.4z" /></svg>}
+    </span>
   )
 }
 

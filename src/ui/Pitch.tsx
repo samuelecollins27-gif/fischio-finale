@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import type { Formation, Player } from '../game/types'
 import { fitBand, roleFit, SLOTS, valueIn } from '../game/tactics'
 import { surname } from '../game/engine'
+import { Face } from './bits'
 
 interface Ghost { id: number; x: number; y: number; over: Element | null }
 
@@ -67,7 +68,7 @@ export function useSwapDrag(onDrop: (id: number, target: { id?: number; slot?: n
 
 export function DragGhost({ ghost, player }: { ghost: Ghost | null; player?: Player }) {
   if (!ghost || !player) return null
-  return <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true"><span className="shirt">{player.skill}</span><span className="token-name">{surname(player)}</span></div>
+  return <div className="drag-ghost" style={{ left: ghost.x, top: ghost.y }} aria-hidden="true"><span className="token-face"><Face p={player} size={46} /></span><span className="token-name">{surname(player)}</span></div>
 }
 
 /** Shirt number in black or white, whichever reads on the shirt. */
@@ -109,7 +110,7 @@ export function Pitch({ formation, tokens, colors, sel, onTap, onSlot, badge, co
           <button key={p.id} data-pid={p.id} className={`token fit-${band} ${sel === p.id ? 'sel' : ''}`} onClick={() => onTap(p)} aria-pressed={sel === p.id}
             style={{ left: `${s.x}%`, bottom: `${s.y + 3}%`, '--shirt': gk ? '#e9c46a' : colors[0], '--trim': gk ? '#222' : colors[1], '--num': gk ? '#222' : numberOn(colors[0]) } as CSSProperties}
             aria-label={`${p.name}, gioca ${s.role}, ruolo ${p.role}, rende ${valueIn(p, s.role)}, condizione ${Math.round(cond)}%`}>
-            <span className="shirt">{valueIn(p, s.role)}</span>
+            <span className="token-face"><Face p={p} size={compact ? 38 : 48} /><span className="shirt">{valueIn(p, s.role)}</span></span>
             <span className="token-name">{surname(p)}</span>
             <span className="token-foot">
               <span className={`token-role r-${band}`}>{s.role}</span>

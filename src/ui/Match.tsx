@@ -3,7 +3,7 @@ import type { Formation, Game, Mentality, Player, Pressing } from '../game/types
 import type { Nav } from '../App'
 import { moveTo, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
-import { Bar, Crest, Fit, Ovr, PosTag, Voto } from './bits'
+import { Bar, Crest, Face, Fit, Ovr, PosTag, Voto } from './bits'
 import { FORMATIONS } from '../game/players'
 import { roleFit } from '../game/tactics'
 import { DragGhost, Pitch, useSwapDrag } from './Pitch'
@@ -251,7 +251,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
               {benchList.map(p => (
                 <li key={p.id}>
                   <button data-pid={p.id} data-scroll="" disabled={!live || side.subsLeft === 0} aria-pressed={outPick === p.id} onClick={() => tap(p)}>
-                    <PosTag pos={p.pos} role={p.role} /><span className="nm">{surname(p)}</span><Fit value={Math.round(side.cond[p.id] ?? 100)} /><Ovr value={p.skill} />
+                    <PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span className="nm">{surname(p)}</span><Fit value={Math.round(side.cond[p.id] ?? 100)} /><Ovr value={p.skill} />
                   </button>
                 </li>
               ))}
@@ -291,7 +291,7 @@ function PreMatch({ game, m, players }: { game: Game; m: MatchState; players: Re
         <section key={i} className="card">
           <header className="card-head"><h2><Crest team={game.teams[sd.teamId]} size={22} /> {game.teams[sd.teamId].name}</h2><span className="pill">{game.teams[sd.teamId].formation}</span></header>
           <ul className="plist">
-            {sd.onPitch.map(id => { const p = players.get(id)!; return <li key={id}><span className="row"><PosTag pos={p.pos} role={p.role} /><span className="nm">{p.name}</span><Fit value={p.fitness} /><Ovr value={p.skill} /></span></li> })}
+            {sd.onPitch.map(id => { const p = players.get(id)!; return <li key={id}><span className="row"><PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span className="nm">{p.name}</span><Fit value={p.fitness} /><Ovr value={p.skill} /></span></li> })}
           </ul>
         </section>
       ))}

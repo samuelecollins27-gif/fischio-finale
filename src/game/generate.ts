@@ -39,12 +39,12 @@ export function newGame(seed: number, manager = 'Mister'): Game {
       lineup: [], bench: [],
     }
     teams.push(team)
-    for (const [name, skill, ea, born] of c.players) {
-      const [pos, role] = ROLE[ea] ?? ['C', 'CC']
+    for (const [name, skill, eaPos, born, ea] of c.players) {
+      const [pos, role] = ROLE[eaPos] ?? ['C', 'CC']
       const age = FIRST_SEASON_YEAR - born
       const value = marketValue(skill, age)
       players.push({
-        id: pid++, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
+        id: pid++, ea: ea ?? 0, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
         forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
         assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
       })

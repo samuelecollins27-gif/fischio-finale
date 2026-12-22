@@ -31,7 +31,7 @@ export function makePlayer(rng: Rng, id: number, team: Team, pos: Pos, level: nu
   const skill = Math.max(25, Math.min(95, Math.round(level + (rng() - 0.5) * 18 + (age >= 24 && age <= 30 ? 2 : 0) - (age < 20 ? 6 : 0))))
   const value = marketValue(skill, age)
   return {
-    id, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, teamId: team.id,
+    id, ea: 0, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, teamId: team.id,
     value, salary: wageFor(value), forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
     assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
   }

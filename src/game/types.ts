@@ -5,6 +5,8 @@ export type Pos = 'P' | 'D' | 'C' | 'A'
 
 export interface Player {
   id: number
+  /** EA SPORTS FC player id, names the portrait; 0 for players the game invents */
+  ea?: number
   name: string
   pos: Pos
   /** detailed role, e.g. DC, TS, COC, ATT */

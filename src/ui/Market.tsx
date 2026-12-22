@@ -6,7 +6,7 @@ import { coolOff, interest } from '../game/talks'
 import { MAX_SQUAD } from '../game/players'
 import { divName } from '../game/season'
 import { LEAGUES, type LeagueId } from '../game/leagues'
-import { Crest, Ovr, PosTag, Status } from './bits'
+import { Crest, Face, Ovr, PosTag, Status } from './bits'
 import { Offers } from './Offers'
 
 type Sort = 'skill' | 'price' | 'age'
@@ -71,7 +71,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
           <ul className="plist">
             {talks.map(({ t, p }) => (
               <li key={t.playerId}><button onClick={() => nav.player(t.playerId)}>
-                <PosTag pos={p!.pos} role={p!.role} /><span>{p!.name}</span>
+                <PosTag pos={p!.pos} role={p!.role} /><Face p={p!} size={28} /><span>{p!.name}</span>
                 <small>{t.said}</small>
                 <span className={`st ${t.stage === 'broken' ? 'st-inj' : t.stage === 'player' ? 'st-xi' : 'st-sale'}`}>{t.stage === 'broken' ? `Saltata, riprova tra ${coolOff(game, t)}` : t.stage === 'player' ? 'Contratto' : t.kind === 'loan' ? 'Prestito' : 'Con il club'}</span>
               </button></li>
@@ -130,7 +130,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
                 return (
                   <tr key={p.id} className="row-click" onClick={() => nav.player(p.id)}>
                     <td><PosTag pos={p.pos} role={p.role} /></td>
-                    <td className="l name"><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /></td>
+                    <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /></td>
                     <td>{p.age}</td>
                     <td><Ovr value={p.skill} /></td>
                     <td className="l hide-s club-cell">{t ? <><Crest team={t} size={20} /> <span>{t.name}<small>{divName(t)}</small></span></> : <span>Svincolato</span>}</td>
