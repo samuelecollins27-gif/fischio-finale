@@ -4,7 +4,7 @@ import type { Update } from '../App'
 import { askingPrice, buy, money, quickSell, sellBlock, squadOf } from '../game/market'
 import { currentLineup, MAX_SQUAD, roundMoney } from '../game/players'
 import { divName } from '../game/season'
-import { Crest, Fit, FormDots, Ovr, Status, Voto } from './bits'
+import { Crest, Face, Fit, FormDots, Ovr, Status, Voto } from './bits'
 import { avgRating, POS_NAME } from './format'
 import { Icon } from './icons'
 
@@ -34,9 +34,9 @@ export function PlayerPanel({ game, id, update, onClose }: { game: Game; id: num
       <div className="drawer" role="dialog" aria-modal="true" aria-label={`Scheda di ${p.name}`} tabIndex={-1} ref={ref} onClick={e => e.stopPropagation()}>
         <button className="icon-btn close" onClick={onClose} aria-label="Chiudi"><Icon name="close" /></button>
         <header className="pp-head" style={{ '--c1': team.colors[0] } as React.CSSProperties}>
-          <Ovr value={p.skill} big />
+          <Face p={p} size={96} />
           <div>
-            <h2>{p.name}</h2>
+            <h2>{p.name} <Ovr value={p.skill} big /></h2>
             <p>{POS_NAME[p.pos]} ({p.role}), {p.age} anni</p>
             <p className="pp-club"><Crest team={team} size={22} /> {team.name}, {divName(team)}</p>
           </div>

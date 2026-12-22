@@ -5,7 +5,7 @@ import { squadOf } from '../game/market'
 import { available, currentLineup, FORMATIONS, shape } from '../game/players'
 import { powers, surname, type Side } from '../game/engine'
 import { lookup } from '../game/season'
-import { Fit, Ovr, PosTag, Status } from './bits'
+import { Face, Fit, Ovr, PosTag, Status } from './bits'
 
 const LATERAL: Record<string, number> = { TS: 0, ES: 0, AS: 0, TD: 2, ED: 2, AD: 2 }
 const DEPTH: Record<string, number> = { CDC: 0, CC: 1, COC: 2, ES: 2, ED: 2 }
@@ -80,7 +80,7 @@ export function Tactics({ game, update, nav }: { game: Game; update: Update; nav
                 <button key={p.id} className={`token ${sel === p.id ? 'sel' : ''} ${p.pos !== r.pos ? 'oop' : ''}`} onClick={() => tap(p)}
                   style={{ '--shirt': r.pos === 'P' ? '#e9c46a' : me.colors[0], '--trim': r.pos === 'P' ? '#222' : me.colors[1] } as React.CSSProperties}
                   aria-pressed={sel === p.id} aria-label={`${p.name}, ${p.role}, valutazione ${p.skill}, condizione ${p.fitness}%`}>
-                  <span className="shirt">{p.skill}</span>
+                  <span className="token-face"><Face p={p} size={46} /><span className="shirt">{p.skill}</span></span>
                   <span className="token-name">{surname(p)}</span>
                   <span className="token-fit"><span style={{ width: `${p.fitness}%` }} className={p.fitness < 80 ? 'low' : p.fitness < 90 ? 'mid' : ''} /></span>
                   {p.pos !== r.pos && <span className="token-warn" title="Fuori ruolo">{p.role}</span>}
@@ -126,7 +126,7 @@ export function Tactics({ game, update, nav }: { game: Game; update: Update; nav
               <li key={p.id}>
                 <button className={`${sel === p.id ? 'sel' : ''}`} onClick={() => tap(p)} aria-pressed={sel === p.id} disabled={false}>
                   <PosTag pos={p.pos} role={p.role} />
-                  <span className="bl-name">{p.name}</span>
+                  <Face p={p} size={30} /><span className="bl-name">{p.name}</span>
                   {!available(p) ? <Status p={p} /> : <Fit value={p.fitness} />}
                   <Ovr value={p.skill} />
                 </button>

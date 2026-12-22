@@ -5,7 +5,7 @@ import { askingPrice, buy, money, squadOf } from '../game/market'
 import { MAX_SQUAD } from '../game/players'
 import { divName } from '../game/season'
 import { LEAGUES, type LeagueId } from '../game/leagues'
-import { Crest, Ovr, PosTag } from './bits'
+import { Crest, Face, Ovr, PosTag } from './bits'
 
 type Sort = 'skill' | 'price' | 'age'
 
@@ -95,7 +95,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
                 return (
                   <tr key={p.id} className="row-click" onClick={() => nav.player(p.id)}>
                     <td><PosTag pos={p.pos} role={p.role} /></td>
-                    <td className="l name"><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button>{p.forSale && <span className="st st-sale">in lista</span>}</td>
+                    <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button>{p.forSale && <span className="st st-sale">in lista</span>}</td>
                     <td>{p.age}</td>
                     <td><Ovr value={p.skill} /></td>
                     <td className="l hide-s club-cell"><Crest team={t} size={20} /> <span>{t.name}<small>{divName(t)}</small></span></td>

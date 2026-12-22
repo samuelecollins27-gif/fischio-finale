@@ -2,7 +2,7 @@ import type { Game, MatchReport } from '../game/types'
 import type { Nav } from '../App'
 import { surname } from '../game/engine'
 import { standings } from '../game/season'
-import { Bar, Crest, PosTag, Voto } from './bits'
+import { Bar, Crest, Face, PosTag, Voto } from './bits'
 import { Momentum } from './Match'
 import { EV_ICON } from './format'
 import { Icon } from './icons'
@@ -67,6 +67,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
                   return (
                     <li key={id} className={mvp && mvp[0] === id ? 'mvp' : ''}>
                       <PosTag pos={p.pos} role={p.role} />
+                      <Face p={p} size={26} />
                       <button className="ll-name" onClick={() => nav.player(id)}>{surname(p)}</button>
                       <Voto value={v} />
                     </li>

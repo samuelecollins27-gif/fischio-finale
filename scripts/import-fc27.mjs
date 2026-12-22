@@ -82,12 +82,12 @@ for (const [id, [label, leagueName]] of Object.entries(raw.teams)) {
   clubs.push({ ea: Number(id), name, short, league: lg[0], tier: lg[1], colors: [c1, c2], players: [] })
 }
 const byEa = new Map(clubs.map(c => [c.ea, c]))
-for (const [tid, name, ovr, pos, yy] of raw.rows) {
+for (const [tid, name, ovr, pos, yy, id] of raw.rows) {
   const c = byEa.get(Number(tid))
   if (!c) continue
   const y = Number(yy)
   const born = !Number.isFinite(y) ? 2000 : y > 1900 ? y : y > 40 ? 1900 + y : 2000 + y
-  c.players.push([name, ovr, pos, born])
+  c.players.push([name, ovr, pos, born, id ?? 0])
 }
 for (const c of clubs) c.players.sort((a, b) => b[1] - a[1])
 clubs.sort((a, b) => a.league.localeCompare(b.league) || a.tier - b.tier || a.name.localeCompare(b.name))

@@ -5,7 +5,7 @@ import { bestFormation, budgetFor, fansFor, marketValue, wageFor } from './playe
 import { fillSquad, makeFixtures, ROUNDS } from './season'
 import data from '../data/fc27.json'
 
-interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number][] }
+interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number, number?][] }
 export const CLUBS = (data as unknown as { clubs: ClubData[] }).clubs
 export const DATA_SOURCE = (data as { source: string }).source
 
@@ -38,12 +38,12 @@ export function newGame(seed: number, manager = 'Mister'): Game {
       lineup: [],
     }
     teams.push(team)
-    for (const [name, skill, ea, born] of c.players) {
-      const [pos, role] = ROLE[ea] ?? ['C', 'CC']
+    for (const [name, skill, eaPos, born, ea] of c.players) {
+      const [pos, role] = ROLE[eaPos] ?? ['C', 'CC']
       const age = FIRST_SEASON_YEAR - born
       const value = marketValue(skill, age)
       players.push({
-        id: pid++, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
+        id: pid++, ea: ea ?? 0, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
         forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
         assists: 0, fitness: 100, rSum: 0, rN: 0, last: [],
       })
