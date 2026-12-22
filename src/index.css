@@ -439,7 +439,7 @@ input[type='search'] { width: 100%; }
 .roles-cell { text-align: left !important; }
 .bl-row { display: flex; align-items: center; gap: 6px; }
 .bl-row > button:first-child { flex: 1; min-width: 0; }
-.bl-name > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.bl-name > span:first-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .bl-name .alt-roles { margin: 3px 0 0; }
 .bench-list li .info-btn { flex: none; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 1px solid var(--rule-2); border-radius: 50%; color: var(--fog); font: italic 700 .95rem/1 Georgia, serif; }
 .bench-list li .info-btn:hover { color: var(--led); border-color: var(--led); }
@@ -781,6 +781,8 @@ input[type='search'] { width: 100%; }
   .shirt { width: 34px; height: 34px; font-size: .9rem; border-width: 2px; }
   .token-name { font-size: .74rem; padding: 1px 4px; }
   .token-role { font-size: .62rem; }
+  .bench-list .fit-bar { width: 24px; }
+  .roles-cell .alt-roles { display: flex; margin: 4px 0 0; }
   .token-fit { width: 26px; }
   .swap-bar { position: fixed; z-index: 19; left: 8px; right: 8px; bottom: calc(62px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 30px rgba(0, 0, 0, .55); }
   .stats-row { grid-template-columns: repeat(2, 1fr); }
