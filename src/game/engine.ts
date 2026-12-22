@@ -1,6 +1,6 @@
 import type { Formation, Mentality, Player, Pos, Pressing, SideStats, Team } from './types'
 import { pick, weighted, type Rng } from './rng'
-import { currentBench, currentLineup, pickEleven, PRESSING, roleFit, SLOTS, type Slot } from './tactics'
+import { currentBench, currentLineup, pickEleven, PRESSING, fitOf, SLOTS, type Slot } from './tactics'
 
 export const MAX_SUBS = 5
 /** chance per minute that the side in possession works a shot */
@@ -99,7 +99,7 @@ export type Shape = Pick<Side, 'formation' | 'slot' | 'onPitch' | 'cond' | 'ment
 export function powers(side: Shape, players: Lookup, morale = 60) {
   const xi = side.onPitch.map(id => {
     const p = players.get(id)!, slot = slotOf(side, id)
-    return { pos: slot.pos, eff: effective(p, side.cond[id] ?? p.fitness, morale) * roleFit(p.role, slot.role) }
+    return { pos: slot.pos, eff: effective(p, side.cond[id] ?? p.fitness, morale) * fitOf(p, slot.role) }
   })
   const avg = (w: Record<Pos, number>) => {
     let s = 0, n = 0
@@ -200,7 +200,7 @@ function benchFor(side: Side, role: string, players: Lookup): number | undefined
   const outfield = side.bench.filter(id => players.get(id)!.pos !== 'P')
   const pool = role === 'POR' || !outfield.length ? side.bench : outfield
   if (!pool.length) return undefined
-  const worth = (id: number) => { const p = players.get(id)!; return p.skill * roleFit(p.role, role) * (side.cond[id] ?? 100) }
+  const worth = (id: number) => { const p = players.get(id)!; return p.skill * fitOf(p, role) * (side.cond[id] ?? 100) }
   return pool.reduce((a, b) => worth(a) >= worth(b) ? a : b)
 }
 
@@ -280,7 +280,7 @@ export function stepMinute(m: MatchState, rng: Rng, players: Lookup, assistant =
       side.stats.xg += xg
       const keeper = opp.onPitch.map(id => players.get(id)!).find(p => lineOf(opp, p) === 'P')
       const finish = keeper
-        ? Math.min(1.3, Math.max(0.75, (effective(shooter, side.cond[shooter.id], 60) / Math.max(30, effective(keeper, opp.cond[keeper.id], 60) * roleFit(keeper.role, 'POR'))) ** 0.6))
+        ? Math.min(1.3, Math.max(0.75, (effective(shooter, side.cond[shooter.id], 60) / Math.max(30, effective(keeper, opp.cond[keeper.id], 60) * fitOf(keeper, 'POR'))) ** 0.6))
         : 1.6
       swing += (s === 0 ? 1 : -1) * (0.35 + xg * 1.5)
       if (rng() < Math.min(0.95, xg * finish)) {
