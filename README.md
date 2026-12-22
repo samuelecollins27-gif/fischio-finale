@@ -15,14 +15,20 @@ Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un proget
 - **Panoramica**: prossima partita con confronto di forza, morale e forma, ultimo risultato, obiettivo e fiducia della società,
   classifica, stato della rosa e notizie.
 - **Rosa**: valutazione, condizione fisica, ultimi voti, gol, assist e media voto; tocca un giocatore per la sua scheda
-  (mettere in lista, cedere, comprare).
+  (contratto, rinnovo, lista trasferimenti, prestito, svincolo, offerte).
 - **Tattica**: campo con l'undici nel modulo scelto (4-4-2, 4-3-3, 4-2-3-1, 3-5-2, 5-3-2, 4-5-1, 3-4-3), scambi con la panchina,
   atteggiamento difensivo, equilibrato o offensivo.
 - **Partita**: tutte le partite del turno si giocano insieme, minuto per minuto, sul tabellone a matrice di punti. Cronaca,
   statistiche live (possesso, tiri, xG, angoli, falli, cartellini), voti live, grafico dell'andamento, cambi e atteggiamento
   in corsa. Alla fine pagelle, migliore in campo e altri risultati.
 - **Classifiche, calendario, mercato, finanze, notizie**: dieci campionati in parallelo con promozioni e retrocessioni,
-  marcatori, assist e medie voto; mercato con filtri; bilancio; messaggi di direzione, staff, medico e mercato.
+  marcatori, assist e medie voto; bilancio; messaggi di direzione, staff, medico e mercato.
+- **Mercato**: finestra estiva e invernale. Per chi non è in lista non c'è un prezzo: si manda un'offerta e il club accetta,
+  rilancia o rifiuta, finché ha pazienza; poi si tratta ingaggio e durata con il giocatore, che può non voler venire. Chi è in
+  lista ha un prezzo richiesto. Prestiti in entrata e in uscita con quota di ingaggio e diritto di riscatto. I propri giocatori
+  non si vendono all'istante: si mettono in lista e si aspettano le offerte (accetta, rilancia, rifiuta), oppure si svincolano
+  pagando metà degli ingaggi residui. Contratti con scadenza e rinnovo; gli svincolati firmano tutto l'anno. Anche gli altri
+  club comprano, prestano e svincolano. Durata dei contratti e cifre sono stime del gioco.
 - **Fine stagione**: premi, giudizio sull'obiettivo, i giovani crescono, i trentenni calano, qualcuno si ritira.
 
 Le carriere si salvano nel browser (IndexedDB). Da "Carriera e salvataggi" scarichi il file per spostarla su un altro dispositivo.

@@ -1,6 +1,6 @@
 import type { Game, Player, Team } from './types'
 import { int, pick, weighted, type Rng } from './rng'
-import { MAX_SQUAD, MIN_AT, roundMoney, wageFor } from './players'
+import { MIN_AT, roundMoney, wageFor } from './players'
 import { news } from './news'
 import { FREE, lend, listPrice, money, sellBlock, transfer, transferWindow, yearsLeft } from './market'
 import { expiring } from './talks'
@@ -13,7 +13,7 @@ const AI_MAX = 33
 type Squads = Map<number, Player[]>
 
 /** Is he at the right level for the club, neither a passenger nor out of reach? */
-const fits = (t: Team, p: Player) => p.skill >= t.rep - 4 && p.skill <= t.rep + 7
+const fits = (t: Team, p: Player) => p.skill >= t.rep - 4 && p.skill <= t.rep + 5
 
 /** Clubs that would want him, the ones short in his role first. */
 function suitors(g: Game, sq: Squads, p: Player, fee: number): Team[] {
@@ -83,7 +83,7 @@ function bidsForMine(g: Game, rng: Rng, sq: Squads, next: number) {
       }
     }
     if (p.loanListed && has('loan').length < 2 && rng() < 0.6) {
-      const hosts = suitors(g, sq, p, 0).filter(t => p.skill >= t.rep - 3 && !has('loan').some(o => o.teamId === t.id))
+      const hosts = suitors(g, sq, p, p.value * 0.3).filter(t => p.skill >= t.rep - 3 && !has('loan').some(o => o.teamId === t.id))
       if (hosts.length) {
         const t = choose(rng, hosts, leagueOfPlayer(g, p))
         const option = rng() < 0.35 ? roundMoney(p.value * (0.95 + rng() * 0.3)) : undefined
@@ -119,7 +119,7 @@ function aiDeals(g: Game, rng: Rng, sq: Squads, moved: (p: Player, from: number)
   for (let i = 0; i < LOANS && young.length; i++) {
     const p = pick(rng, young)
     if (p.loan || p.joined === g.season || sellBlock(g, p, sq.get(p.teamId))) continue
-    const hosts = suitors(g, sq, p, 0)
+    const hosts = suitors(g, sq, p, p.value * 0.3)
     if (!hosts.length) continue
     const from = g.teams[p.teamId], to = choose(rng, hosts, leagueOfPlayer(g, p))
     lend(g, p, to.id, 50)

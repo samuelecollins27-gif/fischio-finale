@@ -632,6 +632,7 @@ input[type='search'] { width: 100%; }
 .window.open b { color: var(--grass); }
 .market .offers, .market .talks { margin-bottom: 16px; }
 .talks .plist small { flex: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 700px) { .talks .plist small { display: none; } }
 .pools { margin-bottom: 12px; max-width: 100%; overflow-x: auto; }
 .st-loan { background: rgba(186, 154, 240, .16); color: #d3bff7; }
 .due { color: #ffcf8a; font-weight: 600; }

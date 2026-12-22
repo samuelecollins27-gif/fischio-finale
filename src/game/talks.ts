@@ -60,11 +60,13 @@ export function clubMood(g: Game, p: Player): { mood: Mood; text: string } {
 export type Interest = 0 | 1 | 2 | 3
 export const INTEREST = ['Nessuno', 'Basso', 'Buono', 'Alto']
 
-/** Does the player want to come? It depends on how far my club is below his level. */
+/** Does the player want to come? It depends on how far my club is below his level and his current club. */
 export function interest(g: Game, p: Player, loan = false): Interest {
   const me = g.teams[g.myTeam]
   let gap = p.skill - me.rep - (me.tier === 1 ? 0 : -3)
   if (p.teamId === FREE) gap -= 4
+  // leaving a bigger club is a step down
+  else gap += Math.max(0, g.teams[p.teamId].rep - me.rep - 1) * 0.8
   if (p.forSale) gap -= 1
   if (p.age >= 32) gap -= 2
   if (loan) gap -= 2

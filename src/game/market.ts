@@ -113,7 +113,8 @@ export function sellBlock(g: Game, p: Player, squad = squadOf(g, p.teamId)): str
 
 /** Clear everything tied to the club he leaves. */
 function leave(g: Game, p: Player, to: number) {
-  for (const id of [p.teamId, to]) if (id !== FREE) g.teams[id].lineup = g.teams[id].lineup.filter(x => x !== p.id)
+  // an empty place (-1) rather than a shorter list: the others keep their positions on the pitch
+  for (const id of [p.teamId, to]) if (id !== FREE) g.teams[id].lineup = g.teams[id].lineup.map(x => x === p.id ? -1 : x)
   p.teamId = to
   p.forSale = false
   delete p.ask
