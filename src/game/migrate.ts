@@ -1,5 +1,6 @@
 import type { Game } from './types'
 import { CLUBS } from './generate'
+import { ensureMarket } from './market'
 import { objectiveFor } from './season'
 import { pickEleven } from './tactics'
 
@@ -30,12 +31,13 @@ export function migrate(raw: unknown): Game | null {
   return slotted(v3)
 }
 
-/** Lineups used to be a plain list of eleven: put each player in the slot that suits him. */
+/** Lineups used to be a plain list of eleven, and there were no contracts: put each player in the slot that suits him. */
 function slotted(g: Game): Game {
   for (const t of g.teams) {
     if (t.bench) continue
     t.bench = []
     if (t.lineup.length) t.lineup = pickEleven(g.players.filter(p => t.lineup.includes(p.id) && p.teamId === t.id), t.formation)
   }
+  ensureMarket(g)
   return g
 }

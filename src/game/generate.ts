@@ -3,6 +3,7 @@ import { int, seeded } from './rng'
 import type { LeagueId } from './leagues'
 import { bestFormation, budgetFor, fansFor, marketValue, wageFor } from './players'
 import { fillSquad, makeFixtures, ROUNDS } from './season'
+import { ensureMarket } from './market'
 import data from '../data/fc27.json'
 
 interface ClubData { ea: number; name: string; short: string; league: LeagueId; tier: 1 | 2; colors: [string, string]; players: [string, number, string, number, number?][] }
@@ -45,7 +46,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
       players.push({
         id: pid++, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
         forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
-        assists: 0, fitness: 100, rSum: 0, rN: 0, last: [],
+        assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
       })
     }
   }
@@ -54,7 +55,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
   const g: Game = {
     version: 3, id: `c${seed.toString(36)}${Date.now().toString(36)}`, created: Date.now(), manager, season: FIRST_SEASON_YEAR, round: 0, rounds: ROUNDS,
     myTeam: -1, teams, players, fixtures: makeFixtures(teams, rng), news: [], history: [],
-    finance: { gate: 0, wages: 0, transfers: 0, prizes: 0 }, offers: [], nextPlayerId: pid,
+    finance: { gate: 0, wages: 0, transfers: 0, prizes: 0 }, offers: [], talks: [], watch: [], nextPlayerId: pid,
     objective: { label: '', target: 99 }, board: 60, lastReport: null,
   }
   // some second-tier squads are short in the ratings database: youngsters fill them up
@@ -62,6 +63,7 @@ export function newGame(seed: number, manager = 'Mister'): Game {
     fillSquad(g, t, rng)
     t.formation = bestFormation(players.filter(p => p.teamId === t.id))
   }
+  ensureMarket(g)
   return g
 }
 

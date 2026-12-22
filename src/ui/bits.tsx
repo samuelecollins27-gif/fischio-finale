@@ -60,7 +60,9 @@ export function Status({ p }: { p: Player }) {
   if (p.injured) return <span className="st st-inj" title={`Infortunato, ${p.injured} giornate`}>Infortunato {p.injured}g</span>
   if (p.suspended) return <span className="st st-sus" title={`Squalificato, ${p.suspended} giornate`}>Squalificato</span>
   if (p.yellows === 4) return <span className="st st-warn" title="Diffidato: al prossimo giallo salta una giornata">Diffidato</span>
+  if (p.loan) return <span className="st st-loan">In prestito</span>
   if (p.forSale) return <span className="st st-sale">In vendita</span>
+  if (p.loanListed) return <span className="st st-loan">Cerca prestito</span>
   return null
 }
 
