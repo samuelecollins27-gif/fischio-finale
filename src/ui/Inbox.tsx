@@ -4,10 +4,12 @@ import type { Nav, Update } from '../App'
 import { seasonLabel } from '../game/season'
 import { Offers } from './Offers'
 import { NEWS_FROM } from './format'
+import { LinkedText, useNames } from './links'
 
 
 export function Inbox({ game, update, nav }: { game: Game; update: Update; nav: Nav }) {
   const [kind, setKind] = useState<NewsKind | ''>('')
+  const names = useNames(game)
   const list = game.news.filter(n => !kind || (n.kind ?? 'lega') === kind)
   return (
     <div className="inbox">
@@ -22,7 +24,7 @@ export function Inbox({ game, update, nav }: { game: Game; update: Update; nav: 
           {list.map((n, i) => (
             <li key={i}>
               <span className={`from from-${n.kind ?? 'lega'}`}>{NEWS_FROM[n.kind ?? 'lega']}</span>
-              <p>{n.text}</p>
+              <p><LinkedText text={n.text} index={names} nav={nav} /></p>
               <small>{seasonLabel(n.season)}, {n.round === 0 ? 'precampionato' : `turno ${n.round}`}</small>
             </li>
           ))}

@@ -3,12 +3,13 @@ import type { Formation, Game, Mentality, Player, Pressing } from '../game/types
 import type { Nav } from '../App'
 import { moveTo, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
-import { Bar, Crest, Face, Fit, OtherRoles, Ovr, PosTag, Voto } from './bits'
+import { Bar, Face, Fit, OtherRoles, Ovr, PosTag, Voto } from './bits'
 import { FORMATIONS } from '../game/players'
 import { fitOf } from '../game/tactics'
 import { DragGhost, Pitch, useSwapDrag } from './Pitch'
 import { Icon } from './icons'
 import { EV_ICON } from './format'
+import { EventText, Scorers, TeamLink } from './links'
 
 type Phase = 'pre' | 'run' | 'pause' | 'half' | 'end'
 const SPEEDS = [['Lenta', 650], ['Normale', 260], ['Veloce', 60]] as const
@@ -30,7 +31,7 @@ export function Momentum({ values, events, minutes = 95 }: { values: number[]; e
   )
 }
 
-export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn: (g: Game) => void) => void }) {
+export function Match({ game, nav: appNav, onDone }: { game: Game; nav: Nav; onDone: (fn: (g: Game) => void) => void }) {
   const players = useMemo(() => lookup(game), [game])
   // the round's matches are mutable simulation state; `tick` re-renders after each minute
   const [ms] = useState(() => startRound(game))
@@ -41,6 +42,10 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
   const [outPick, setOutPick] = useState<number | null>(null)
   const [tab, setTab] = useState<'feed' | 'stats' | 'xi'>('feed')
   const [flash, setFlash] = useState(0)
+
+  // reading a page takes time: the match waits
+  const pause = () => setPhase(ph => ph === 'run' ? 'pause' : ph)
+  const nav: Nav = { ...appNav, player: id => { pause(); appNav.player(id) }, team: id => { pause(); appNav.team(id) } }
 
   const mine = ms.find(m => m.sides.some(s => s.teamId === game.myTeam))!
   const s: 0 | 1 = mine.sides[0].teamId === game.myTeam ? 0 : 1
@@ -117,15 +122,14 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
   const [ph, pa] = possession(mine)
   const st = [mine.sides[0].stats, mine.sides[1].stats]
   const live6 = (sd: 0 | 1, id: number) => Math.max(3.5, Math.min(10, Math.round((mine.sides[sd].rt[id] ?? 6) * 2) / 2))
-  const scorers = (sd: 0 | 1) => mine.events.filter(e => e.kind === 'goal' && e.side === sd).map(e => `${surname(players.get(e.player)!)} ${e.min}'`).join(', ')
+  const find = (id: number) => players.get(id)
 
   return (
     <div className="match">
       <section className="scoreboard" aria-live="polite">
         <div className="sb-team">
-          <Crest team={h} size={64} />
-          <b>{h.name}</b>
-          <small>{scorers(0)}</small>
+          <TeamLink team={h} nav={nav} size={64} className="nt"><b>{h.name}</b></TeamLink>
+          <Scorers events={mine.events} side={0} find={find} nav={nav} />
         </div>
         <div className="sb-mid">
           <div className="led-board big" key={flash}>
@@ -136,9 +140,8 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
           </div>
         </div>
         <div className="sb-team">
-          <Crest team={a} size={64} />
-          <b>{a.name}</b>
-          <small>{scorers(1)}</small>
+          <TeamLink team={a} nav={nav} size={64} className="nt"><b>{a.name}</b></TeamLink>
+          <Scorers events={mine.events} side={1} find={find} nav={nav} />
         </div>
         {phase !== 'pre' && <Momentum values={mine.momentum} events={mine.events} />}
       </section>
@@ -163,7 +166,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
       </div>
 
       {phase === 'pre' ? (
-        <PreMatch game={game} m={mine} players={players} />
+        <PreMatch game={game} m={mine} players={players} nav={nav} />
       ) : (
         <div className="match-grid">
           <section className="card match-main">
@@ -179,7 +182,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
                     <li key={mine.events.length - i} className={`ev ev-${e.kind} ${e.side === 0 ? 'home' : 'away'}`}>
                       <span className="ev-min">{e.min}'</span>
                       <span className="ev-ico" aria-hidden="true">{EV_ICON[e.kind]}</span>
-                      <span className="ev-txt">{e.text}{e.kind !== 'half' && <small> {game.teams[mine.sides[e.side].teamId].short}</small>}</span>
+                      <span className="ev-txt"><EventText e={e} find={find} nav={nav} />{e.kind !== 'half' && <small> {game.teams[mine.sides[e.side].teamId].short}</small>}</span>
                     </li>
                   ))}
                 </ol>
@@ -201,11 +204,11 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
               <div className="live-ratings">
                 {([0, 1] as const).map(sd => (
                   <ul key={sd}>
-                    <li className="lr-head"><Crest team={game.teams[mine.sides[sd].teamId]} size={20} /> {game.teams[mine.sides[sd].teamId].short}</li>
+                    <li className="lr-head"><TeamLink team={game.teams[mine.sides[sd].teamId]} nav={nav} size={20}><span>{game.teams[mine.sides[sd].teamId].short}</span></TeamLink></li>
                     {mine.sides[sd].played.map(id => {
                       const p = players.get(id)!
                       const gone = !mine.sides[sd].onPitch.includes(id)
-                      return <li key={id} className={gone ? 'gone' : ''}><PosTag pos={p.pos} role={p.role} /><span>{surname(p)}</span><Voto value={live6(sd, id)} /></li>
+                      return <li key={id} className={gone ? 'gone' : ''}><PosTag pos={p.pos} role={p.role} /><button className="ll-name" onClick={() => nav.player(id)}>{surname(p)}</button><Voto value={live6(sd, id)} /></li>
                     })}
                   </ul>
                 ))}
@@ -245,7 +248,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
               )} />
             <p className="hint">{!live ? 'Partita finita.' : outPick === null
               ? 'Tocca o trascina: due in campo si scambiano la posizione, uno in campo e uno in panchina fanno il cambio.'
-              : onField(outPick) ? `${surname(players.get(outPick)!)}: tocca un compagno per scambiarli${side.subsLeft ? ' o chi entra dalla panchina' : ''}.` : `Entra ${surname(players.get(outPick)!)}: tocca chi esce.`}</p>
+              : onField(outPick) ? `${surname(players.get(outPick)!)}: tocca un compagno per scambiarli${side.subsLeft ? ' o chi entra dalla panchina' : ''}.` : `Entra ${surname(players.get(outPick)!)}: tocca chi esce.`}{outPick !== null && <> <button className="link" onClick={() => nav.player(outPick)}>Apri la scheda</button></>}</p>
             <h3>Panchina{side.subsLeft === 0 && ', cambi finiti'}</h3>
             <ul className="plist bench">
               {benchList.map(p => (
@@ -261,11 +264,11 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
 
           <section className="card scores-card">
             <h2>{divName(meT)}</h2>
-            <Scores list={sameDiv} game={game} />
+            <Scores list={sameDiv} game={game} nav={nav} />
             {otherDivs.map(({ d, list }) => (
               <details key={divKey(d)}>
                 <summary>{divName(d)}</summary>
-                <Scores list={list} game={game} />
+                <Scores list={list} game={game} nav={nav} />
               </details>
             ))}
           </section>
@@ -275,7 +278,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
   )
 }
 
-function PreMatch({ game, m, players }: { game: Game; m: MatchState; players: ReturnType<typeof lookup> }) {
+function PreMatch({ game, m, players, nav }: { game: Game; nav: Nav; m: MatchState; players: ReturnType<typeof lookup> }) {
   const [h, a] = m.sides.map(x => game.teams[x.teamId])
   return (
     <div className="prematch">
@@ -289,9 +292,9 @@ function PreMatch({ game, m, players }: { game: Game; m: MatchState; players: Re
       </section>
       {m.sides.map((sd, i) => (
         <section key={i} className="card">
-          <header className="card-head"><h2><Crest team={game.teams[sd.teamId]} size={22} /> {game.teams[sd.teamId].name}</h2><span className="pill">{game.teams[sd.teamId].formation}</span></header>
+          <header className="card-head"><h2><TeamLink team={game.teams[sd.teamId]} nav={nav} size={22} /></h2><span className="pill">{game.teams[sd.teamId].formation}</span></header>
           <ul className="plist">
-            {sd.onPitch.map(id => { const p = players.get(id)!; return <li key={id}><span className="row"><PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span className="nm">{p.name}</span><Fit value={p.fitness} /><Ovr value={p.skill} /></span></li> })}
+            {sd.onPitch.map(id => { const p = players.get(id)!; return <li key={id}><button onClick={() => nav.player(id)}><PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span className="nm">{p.name}</span><Fit value={p.fitness} /><Ovr value={p.skill} /></button></li> })}
           </ul>
         </section>
       ))}
@@ -299,7 +302,7 @@ function PreMatch({ game, m, players }: { game: Game; m: MatchState; players: Re
   )
 }
 
-function Scores({ list, game }: { list: MatchState[]; game: Game }) {
+function Scores({ list, game, nav }: { list: MatchState[]; game: Game; nav: Nav }) {
   return (
     <ul className="scores">
       {list.map(m => {
@@ -307,9 +310,9 @@ function Scores({ list, game }: { list: MatchState[]; game: Game }) {
         const fresh = last && m.minute - last.min <= 2 && !m.done
         return (
           <li key={m.fixture} className={fresh ? 'fresh' : ''}>
-            <span className="sc-t r">{game.teams[m.sides[0].teamId].name}</span>
+            <TeamLink team={game.teams[m.sides[0].teamId]} nav={nav} className="sc-t r" />
             <span className="sc-n">{m.sides[0].goals} – {m.sides[1].goals}</span>
-            <span className="sc-t">{game.teams[m.sides[1].teamId].name}</span>
+            <TeamLink team={game.teams[m.sides[1].teamId]} nav={nav} className="sc-t" />
           </li>
         )
       })}

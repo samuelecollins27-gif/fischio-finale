@@ -2,15 +2,16 @@ import type { Game, MatchReport } from '../game/types'
 import type { Nav } from '../App'
 import { surname } from '../game/engine'
 import { standings } from '../game/season'
-import { Bar, Crest, Face, PosTag, Voto } from './bits'
+import { Bar, Face, PosTag, Voto } from './bits'
 import { Momentum } from './Match'
 import { EV_ICON } from './format'
 import { Icon } from './icons'
+import { EventText, PlayerLink, Scorers, TeamLink } from './links'
 
 export function Report({ game, report: r, nav, onClose }: { game: Game; report: MatchReport; nav: Nav; onClose: () => void }) {
   const h = game.teams[r.home], a = game.teams[r.away]
   const byId = new Map(game.players.map(p => [p.id, p]))
-  const name = (id: number) => { const p = byId.get(id); return p ? surname(p) : '?' }
+  const find = (id: number) => byId.get(id)
   const mine = r.home === game.myTeam ? 0 : 1
   const gf = mine === 0 ? r.hg : r.ag, ga = mine === 0 ? r.ag : r.hg
   const verdict = gf > ga ? 'Vittoria' : gf < ga ? 'Sconfitta' : 'Pareggio'
@@ -24,19 +25,19 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
   return (
     <div className="report">
       <section className="scoreboard final">
-        <div className="sb-team"><Crest team={h} size={64} /><b>{h.name}</b>
-          <small>{r.events.filter(e => e.kind === 'goal' && e.side === 0).map(e => `${name(e.player)} ${e.min}'`).join(', ')}</small></div>
+        <div className="sb-team"><TeamLink team={h} nav={nav} size={64} className="nt"><b>{h.name}</b></TeamLink>
+          <Scorers events={r.events} side={0} find={find} nav={nav} /></div>
         <div className="sb-mid">
           <div className="led-board big"><span className="led-txt">{r.hg}</span><span className="led-sep">-</span><span className="led-txt">{r.ag}</span></div>
           <span className={`verdict v-${gf > ga ? 'w' : gf < ga ? 'l' : 'd'}`}>{verdict}</span>
         </div>
-        <div className="sb-team"><Crest team={a} size={64} /><b>{a.name}</b>
-          <small>{r.events.filter(e => e.kind === 'goal' && e.side === 1).map(e => `${name(e.player)} ${e.min}'`).join(', ')}</small></div>
+        <div className="sb-team"><TeamLink team={a} nav={nav} size={64} className="nt"><b>{a.name}</b></TeamLink>
+          <Scorers events={r.events} side={1} find={find} nav={nav} /></div>
         <Momentum values={r.momentum} events={r.events} />
       </section>
 
       <div className="report-actions">
-        <p>Sei {pos}° in classifica. {mvp && <>Migliore in campo: <b>{byId.get(mvp[0])?.name}</b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
+        <p>Sei {pos}° in classifica. {mvp && byId.has(mvp[0]) && <>Migliore in campo: <b><PlayerLink p={byId.get(mvp[0])!} nav={nav} /></b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
         <button className="btn-primary" onClick={onClose}>Continua <Icon name="arrow" /></button>
       </div>
 
@@ -60,7 +61,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
           <div className="pagelle-cols">
             {([0, 1] as const).map(sd => (
               <ul key={sd}>
-                <li className="lr-head"><Crest team={sd === 0 ? h : a} size={20} /> {(sd === 0 ? h : a).name}</li>
+                <li className="lr-head"><TeamLink team={sd === 0 ? h : a} nav={nav} size={20} /></li>
                 {r.ratings.filter(x => x[2] === sd).map(([id, v]) => {
                   const p = byId.get(id)
                   if (!p) return null
@@ -86,7 +87,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
                 <li key={i} className={`ev ev-${e.kind} ${e.side === 0 ? 'home' : 'away'}`}>
                   <span className="ev-min">{e.min}'</span>
                   <span className="ev-ico" aria-hidden="true">{EV_ICON[e.kind as keyof typeof EV_ICON]}</span>
-                  <span className="ev-txt">{e.text}</span>
+                  <span className="ev-txt"><EventText e={e} find={find} nav={nav} /></span>
                 </li>
               ))}
             </ol>
@@ -95,9 +96,9 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
           <ul className="scores">
             {roundRes.map(f => (
               <li key={`${f.home}-${f.away}`}>
-                <span className="sc-t r">{game.teams[f.home].name}</span>
+                <TeamLink team={game.teams[f.home]} nav={nav} className="sc-t r" />
                 <span className="sc-n">{f.hg} – {f.ag}</span>
-                <span className="sc-t">{game.teams[f.away].name}</span>
+                <TeamLink team={game.teams[f.away]} nav={nav} className="sc-t" />
               </li>
             ))}
           </ul>

@@ -5,6 +5,7 @@ import { standings } from '../game/season'
 import { LEAGUES, leagueOf, type LeagueId } from '../game/leagues'
 import { Crest, Face, Results, Voto } from './bits'
 import { avgRating } from './format'
+import { TeamLink } from './links'
 
 type Stat = 'goals' | 'assists' | 'avg'
 
@@ -51,9 +52,9 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
                   const t = game.teams[r.team]
                   const zone = tier === 1 ? (i === 0 ? 'z-champ' : i < 4 ? 'z-eu' : i < 6 ? 'z-el' : i >= rows.length - n ? 'z-down' : '') : (i < n ? 'z-up' : i < n + 4 ? 'z-po' : '')
                   return (
-                    <tr key={r.team} className={`${zone} ${r.team === me.id ? 'mine' : ''}`}>
+                    <tr key={r.team} className={`row-click ${zone} ${r.team === me.id ? 'mine' : ''}`} onClick={() => nav.team(t.id)}>
                       <td className="pos-n">{i + 1}</td>
-                      <td className="l name"><Crest team={t} size={22} /> <span>{t.name}</span></td>
+                      <td className="l name"><TeamLink team={t} nav={nav} size={22} /></td>
                       <td>{r.p}</td><td className="hide-s">{r.w}</td><td className="hide-s">{r.d}</td><td className="hide-s">{r.l}</td>
                       <td className="hide-m">{r.gf}</td><td className="hide-m">{r.ga}</td>
                       <td className="dr">{r.gf - r.ga > 0 ? '+' : ''}{r.gf - r.ga}</td>
@@ -66,6 +67,7 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
             </table>
           </div>
           <p className="legend">
+            <span>Tocca una squadra per la sua scheda.</span>
             {tier === 1
               ? <><span className="z z-champ" /> Campione <span className="z z-eu" /> Champions League <span className="z z-el" /> Europa League <span className="z z-down" /> Retrocessione</>
               : <><span className="z z-up" /> Promozione in {l.name} <span className="z z-po" /> A ridosso</>}
@@ -82,7 +84,7 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
               {leaders.map(([p, v], i) => (
                 <li key={p.id} className={p.teamId === me.id ? 'mine' : ''}>
                   <span className="ll-n">{i + 1}</span>
-                  <Crest team={game.teams[p.teamId]} size={20} />
+                  <button className="tl" aria-label={`Scheda ${game.teams[p.teamId].name}`} title={game.teams[p.teamId].name} onClick={() => nav.team(p.teamId)}><Crest team={game.teams[p.teamId]} size={20} /></button>
                   <Face p={p} size={28} />
                   <button className="ll-name" onClick={() => nav.player(p.id)}>{p.name}</button>
                   <b>{v}</b>

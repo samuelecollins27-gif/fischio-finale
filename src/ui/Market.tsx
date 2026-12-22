@@ -6,8 +6,9 @@ import { coolOff, interest } from '../game/talks'
 import { MAX_SQUAD } from '../game/players'
 import { divName } from '../game/season'
 import { LEAGUES, type LeagueId } from '../game/leagues'
-import { Crest, Face, OtherRoles, Ovr, PosTag, Status } from './bits'
+import { Face, OtherRoles, Ovr, PosTag, Status } from './bits'
 import { Offers } from './Offers'
+import { TeamLink } from './links'
 
 type Sort = 'skill' | 'price' | 'age'
 
@@ -133,7 +134,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
                     <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /></td>
                     <td>{p.age}</td>
                     <td><Ovr value={p.skill} /></td>
-                    <td className="l hide-s club-cell">{t ? <><Crest team={t} size={20} /> <span>{t.name}<small>{divName(t)}</small></span></> : <span>Svincolato</span>}</td>
+                    <td className="l hide-s club-cell">{t ? <TeamLink team={t} nav={nav} size={20}><span>{t.name}<small>{divName(t)}</small></span></TeamLink> : <span>Svincolato</span>}</td>
                     <td className="num hide-s">{money(p.value)}</td>
                     <td className="num">{!t ? 'A zero' : p.forSale ? money(listPrice(game, p)) : <span className="hint-s">su offerta</span>}</td>
                     <td className="num hide-m">{money(p.salary)}</td>

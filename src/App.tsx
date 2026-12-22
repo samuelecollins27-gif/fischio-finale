@@ -16,7 +16,8 @@ import { Career } from './ui/Career'
 import { Match } from './ui/Match'
 import { Report } from './ui/Report'
 import { SeasonEnd } from './ui/SeasonEnd'
-import { PlayerPanel } from './ui/PlayerPanel'
+import { Panels } from './ui/Panels'
+import type { Ref } from './game/textlinks'
 import { Crest } from './ui/bits'
 import { Icon, type IconName } from './ui/icons'
 
@@ -32,7 +33,9 @@ export type Update = <T>(fn: (g: Game) => T) => T
 /** What the pages need to move around the app. */
 export interface Nav {
   go: (p: Page) => void
+  /** open the page of a player or of a club, over the current one */
   player: (id: number) => void
+  team: (id: number) => void
   play: () => void
   report: () => void
 }
@@ -42,7 +45,7 @@ export default function App() {
   const [ready, setReady] = useState(false)
   const [page, setPage] = useState<Page>('home')
   const [mode, setMode] = useState<'match' | 'report' | null>(null)
-  const [panel, setPanel] = useState<number | null>(null)
+  const [panels, setPanels] = useState<Ref[]>([])
   const [seen, setSeen] = useState(0)
   const current = useRef(game)
 
@@ -53,7 +56,7 @@ export default function App() {
     setGame(g)
     setPage('home')
     setMode(null)
-    setPanel(null)
+    setPanels([])
     setSeen(g ? g.news.length : 0)
     if (g) saveCareer(g)
   }, [])
@@ -67,7 +70,14 @@ export default function App() {
     return result
   }, [])
 
-  const go = (p: Page) => { setPage(p); setMode(null); window.scrollTo(0, 0) }
+  const openPanel = useCallback((kind: Ref['kind'], id: number) => setPanels(s => {
+    const top = s[s.length - 1]
+    return top?.kind === kind && top.id === id ? s : [...s, { kind, id }]
+  }), [])
+  const back = useCallback(() => setPanels(s => s.slice(0, -1)), [])
+  const closePanels = useCallback(() => setPanels([]), [])
+
+  const go = (p: Page) => { setPage(p); setMode(null); setPanels([]); window.scrollTo(0, 0) }
 
   if (!ready) return null
   if (!game) return <Menu onOpen={id => void loadCareer(id).then(open)} onCreate={open} />
@@ -80,10 +90,10 @@ export default function App() {
 
   const proceed = () => {
     if (over) return
-    if (fixture) { setMode('match'); setPanel(null); window.scrollTo(0, 0); return }
+    if (fixture) { setMode('match'); setPanels([]); window.scrollTo(0, 0); return }
     update(g => finishRound(g, startRound(g), Math.random))
   }
-  const nav: Nav = { go, player: setPanel, play: proceed, report: () => { if (game.lastReport) { setMode('report'); window.scrollTo(0, 0) } } }
+  const nav: Nav = { go, player: id => openPanel('player', id), team: id => openPanel('team', id), play: proceed, report: () => { if (game.lastReport) { setMode('report'); window.scrollTo(0, 0) } } }
 
   const cta = over ? null : fixture
     ? <>Gioca la {myRound}ª giornata</>
@@ -94,13 +104,13 @@ export default function App() {
   return (
     <div className="app">
       <aside className="side">
-        <div className="side-club">
+        <button className="side-club" title={`Scheda ${me.name}`} onClick={() => nav.team(me.id)}>
           <Crest team={me} size={52} />
-          <div>
+          <span>
             <b>{me.name}</b>
-            <span>{game.manager}</span>
-          </div>
-        </div>
+            <small>{game.manager}</small>
+          </span>
+        </button>
         <nav className="side-nav" aria-label="Sezioni">
           {NAV.map(([id, label, icon]) => (
             <button key={id} className={page === id && !mode ? 'on' : ''} aria-current={page === id && !mode ? 'page' : undefined}
@@ -119,7 +129,7 @@ export default function App() {
       <div className="main">
         <header className="bar">
           <div className="bar-title">
-            <Crest team={me} size={30} />
+            <button className="bar-crest" aria-label={`Scheda ${me.name}`} onClick={() => nav.team(me.id)}><Crest team={me} size={30} /></button>
             <div>
               <h1>{title}</h1>
               <p>{divName(me)}, stagione {seasonLabel(game.season)}{!over && `, giornata ${myRound}`}</p>
@@ -138,7 +148,7 @@ export default function App() {
           ) : mode === 'report' && game.lastReport ? (
             <Report game={game} report={game.lastReport} nav={nav} onClose={() => go('home')} />
           ) : over ? (
-            <SeasonEnd game={game} onNext={() => update(g => endSeason(g, Math.random))} />
+            <SeasonEnd game={game} nav={nav} onNext={() => update(g => endSeason(g, Math.random))} />
           ) : (
             <>
               {page === 'home' && <Dashboard game={game} nav={nav} />}
@@ -147,9 +157,9 @@ export default function App() {
               {page === 'calendar' && <Calendar game={game} nav={nav} />}
               {page === 'tables' && <Tables game={game} nav={nav} />}
               {page === 'market' && <Market game={game} update={update} nav={nav} />}
-              {page === 'finance' && <Finance game={game} />}
+              {page === 'finance' && <Finance game={game} nav={nav} />}
               {page === 'inbox' && <Inbox game={game} update={update} nav={nav} />}
-              {page === 'career' && <Career game={game} onMenu={() => open(null)} />}
+              {page === 'career' && <Career game={game} nav={nav} onMenu={() => open(null)} />}
             </>
           )}
         </main>
@@ -165,7 +175,8 @@ export default function App() {
         <button className={page === 'career' && !mode ? 'on' : ''} onClick={() => go('career')}><Icon name="menu" size={22} /><span>Carriera</span></button>
       </nav>
 
-      {panel !== null && <PlayerPanel game={game} id={panel} update={update} onClose={() => setPanel(null)} />}
+      {panels.length > 0 && <Panels game={game} stack={panels} update={update} nav={nav} onBack={back} onClose={closePanels}
+        locked={mode === 'match' ? 'Durante la partita non si tratta: offerte e contratti si riaprono dopo le pagelle.' : over ? 'La stagione è finita: offerte e contratti si riaprono con la prossima.' : undefined} />}
     </div>
   )
 }

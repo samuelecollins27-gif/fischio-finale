@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Fixture, Game } from '../game/types'
 import type { Nav } from '../App'
-import { Crest } from './bits'
+import { TeamLink } from './links'
 
 export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
   const me = game.teams[game.myTeam]
@@ -32,7 +32,7 @@ export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
               <li key={f.round} className={`${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
                 <span className="fx-md">{i + 1}</span>
                 <span className={`fx-ha ${home ? 'h' : 'a'}`}>{home ? 'C' : 'T'}</span>
-                <span className="fx-opp"><Crest team={opp} size={26} /> {opp.name}</span>
+                <TeamLink team={opp} nav={nav} size={26} className="fx-opp" />
                 <span className="fx-score">{played ? `${f.hg} – ${f.ag}` : f === next ? 'prossima' : ''}</span>
                 {res ? <span className={`res res-${res}`}>{res}</span> : <span />}
                 {isLast ? <button className="link small" onClick={nav.report}>Pagelle</button> : <span />}
@@ -50,9 +50,9 @@ export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
           <ul className="md-list">
             {div.filter(f => f.round === slots[md]).map((f: Fixture) => (
               <li key={`${f.home}-${f.away}`} className={f.home === me.id || f.away === me.id ? 'mine' : ''}>
-                <span className="md-t r">{game.teams[f.home].name} <Crest team={game.teams[f.home]} size={22} /></span>
+                <TeamLink team={game.teams[f.home]} nav={nav} size={22} after className="md-t r" />
                 <span className="md-s">{f.hg !== undefined ? `${f.hg} – ${f.ag}` : '–'}</span>
-                <span className="md-t"><Crest team={game.teams[f.away]} size={22} /> {game.teams[f.away].name}</span>
+                <TeamLink team={game.teams[f.away]} nav={nav} size={22} className="md-t" />
               </li>
             ))}
           </ul>

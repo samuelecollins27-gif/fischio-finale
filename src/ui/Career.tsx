@@ -1,11 +1,14 @@
 import type { Game } from '../game/types'
+import type { Nav } from '../App'
 import { download, persistent } from '../save'
 import { LEAGUES, leagueOf } from '../game/leagues'
 import { seasonLabel } from '../game/season'
 import { DATA_SOURCE } from '../game/generate'
 import { Icon } from './icons'
+import { TeamLink } from './links'
 
-export function Career({ game, onMenu }: { game: Game; onMenu: () => void }) {
+export function Career({ game, nav, onMenu }: { game: Game; nav: Nav; onMenu: () => void }) {
+  const club = (name: string) => { const t = game.teams.find(x => x.name === name); return t ? <TeamLink team={t} nav={nav} /> : name }
   return (
     <div className="career-page">
       <section className="card">
@@ -28,8 +31,8 @@ export function Career({ game, onMenu }: { game: Game; onMenu: () => void }) {
                 {[...game.history].reverse().map(h => (
                   <tr key={h.season}>
                     <td className="l">{seasonLabel(h.season)}</td>
-                    <td className="l">{h.myTeam}, {h.myPos}° in {h.myTier === 1 ? leagueOf(h.myLeague).name : leagueOf(h.myLeague).lower}</td>
-                    {LEAGUES.map(l => <td key={l.id} className="l hide-m">{h.champions[`${l.id}1`]}</td>)}
+                    <td className="l">{club(h.myTeam)}, {h.myPos}° in {h.myTier === 1 ? leagueOf(h.myLeague).name : leagueOf(h.myLeague).lower}</td>
+                    {LEAGUES.map(l => <td key={l.id} className="l hide-m">{club(h.champions[`${l.id}1`])}</td>)}
                   </tr>
                 ))}
               </tbody>
