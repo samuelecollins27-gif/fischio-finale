@@ -21,7 +21,8 @@ Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un proget
   (contratto, rinnovo, lista trasferimenti, prestito, svincolo, offerte).
 - **Tattica**: campo con dieci moduli. Tocca due giocatori, o trascina uno sull'altro, per scambiarli: due titolari, un titolare e
   una riserva, panchina e tribuna. Ogni posto ha un ruolo e chi gioca fuori posizione rende meno; prima di scambiare vedi quanto
-  guadagni o perdi. Atteggiamento, pressing, rigorista e annulla. Se un titolare si fa male cambia solo il suo posto.
+  guadagni o perdi. Chi sa fare più ruoli li ha indicati accanto al principale (dati EA) e lì rende quasi uguale. Da ogni
+  giocatore si apre la scheda. Atteggiamento, pressing, rigorista e annulla. Se un titolare si fa male cambia solo il suo posto.
 - **Partita**: tutte le partite del turno si giocano insieme, minuto per minuto, sul tabellone a matrice di punti. Cronaca,
   statistiche live (possesso, tiri, xG, angoli, falli, cartellini), voti live, grafico dell'andamento, cambi, scambi di
   posizione, modulo, pressing e atteggiamento in corsa. Alla fine pagelle, migliore in campo e altri risultati.
@@ -48,6 +49,8 @@ quando perdono o vincono. In media: circa 2,7 gol, 26 tiri, 10 angoli e 3,5 ammo
 Il codice del gioco è in `src/game/` (senza React, testato con Vitest); l'interfaccia in `src/ui/`.
 
 ## Aggiornare le rose
+
+`python3 scripts/fetch-roles.py` riscarica i ruoli secondari dall'API delle valutazioni EA in `src/data/roles.json`.
 
 `data/fc27-rose.json` è l'export delle valutazioni FC 27 (per ogni giocatore: club, nome, overall, ruolo, anno di nascita).
 `node scripts/import-fc27.mjs` lo trasforma in `src/data/fc27.json`, che il gioco carica. Nomi italiani, sigle e colori

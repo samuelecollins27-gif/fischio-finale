@@ -4,9 +4,9 @@ import type { Nav } from '../App'
 import { moveTo, clockOf, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
 import { cupName, matchLabel } from '../game/cups'
-import { Bar, Crest, Face, Fit, Ovr, PosTag, Voto } from './bits'
+import { Bar, Crest, Face, Fit, OtherRoles, Ovr, PosTag, Voto } from './bits'
 import { FORMATIONS } from '../game/players'
-import { roleFit } from '../game/tactics'
+import { fitOf } from '../game/tactics'
 import { DragGhost, Pitch, useSwapDrag } from './Pitch'
 import { Icon } from './icons'
 import { EV_ICON } from './format'
@@ -115,7 +115,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
   // the bench, best fit for the selected player's place first
   const spot = outPick !== null && onField(outPick) ? slotOf(side, outPick).role : null
   const benchList = side.bench.map(id => players.get(id)!)
-  if (spot) benchList.sort((x, y) => y.skill * roleFit(y.role, spot) - x.skill * roleFit(x.role, spot))
+  if (spot) benchList.sort((x, y) => y.skill * fitOf(y, spot) - x.skill * fitOf(x, spot))
 
   const [h, a] = mine.sides.map(x => game.teams[x.teamId])
   const clock = phase === 'pre' ? '00' : mine.extraFrom !== undefined ? String(Math.min(120, clockOf(mine))) : mine.minute > 90 ? `90+${mine.minute - 90}` : String(mine.minute).padStart(2, '0')
@@ -257,7 +257,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
               {benchList.map(p => (
                 <li key={p.id}>
                   <button data-pid={p.id} data-scroll="" disabled={!live || side.subsLeft === 0} aria-pressed={outPick === p.id} onClick={() => tap(p)}>
-                    <PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span className="nm">{surname(p)}</span><Fit value={Math.round(side.cond[p.id] ?? 100)} /><Ovr value={p.skill} />
+                    <PosTag pos={p.pos} role={p.role} /><Face p={p} size={28} /><span className="nm">{surname(p)} <OtherRoles p={p} /></span><Fit value={Math.round(side.cond[p.id] ?? 100)} /><Ovr value={p.skill} />
                   </button>
                 </li>
               ))}

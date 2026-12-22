@@ -3,9 +3,10 @@ import type { Game } from '../game/types'
 import type { Update } from '../App'
 import { FREE, money, squadOf, toggleWatch, type Outcome } from '../game/market'
 import { talkOf } from '../game/talks'
+import { otherRoles, ROLE_NAME, ROLE_POS, rolesOf } from '../game/roles'
 import { currentLineup } from '../game/players'
 import { divName } from '../game/season'
-import { Crest, Face, Fit, FormDots, Ovr, Status, Voto } from './bits'
+import { Crest, Face, Fit, FormDots, Ovr, PosTag, Status, Voto } from './bits'
 import { avgRating, POS_NAME } from './format'
 import { Deal } from './Deal'
 import { Icon } from './icons'
@@ -39,7 +40,7 @@ export function PlayerPanel({ game, id, update, onClose }: { game: Game; id: num
           <Face p={p} size={96} />
           <div>
             <h2>{p.name} <Ovr value={p.skill} big /></h2>
-            <p>{POS_NAME[p.pos]} ({p.role}), {p.age} anni</p>
+            <p>{POS_NAME[p.pos]}, {p.age} anni</p>
             <p className="pp-club">{team ? <><Crest team={team} size={22} /> {team.name}, {divName(team)}</> : 'Senza squadra'}</p>
           </div>
         </header>
@@ -51,6 +52,13 @@ export function PlayerPanel({ game, id, update, onClose }: { game: Game; id: num
           <div><dt>Ingaggio</dt><dd>{money(p.salary)}<small>/turno</small></dd></div>
           <div><dt>Contratto</dt><dd>{team ? <>{p.until}<small> giugno</small></> : 'Nessuno'}</dd></div>
         </dl>
+
+        <section className="pp-sec">
+          <h3>{otherRoles(p).length ? 'Ruoli' : 'Ruolo'}</h3>
+          <ul className="pp-roles">
+            {rolesOf(p).map((r, i) => <li key={r} className={i === 0 ? 'first' : ''}><PosTag pos={ROLE_POS[r]} role={r} /> {ROLE_NAME[r]}{i === 0 && otherRoles(p).length > 0 && <small>principale</small>}</li>)}
+          </ul>
+        </section>
 
         <section className="pp-sec">
           <h3>Condizione</h3>

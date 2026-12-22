@@ -1,4 +1,4 @@
-import type { Game, Player, Pos, Team } from './types'
+import type { Game, Player, Team } from './types'
 import { int, seeded } from './rng'
 import { isMajor, LEAGUES, leagueOf, type LeagueId } from './leagues'
 import { squads } from './quick'
@@ -6,6 +6,7 @@ import { bestFormation, budgetFor, fansFor, marketValue, wageFor } from './playe
 import { fillSquad, makeFixtures, ROUNDS } from './season'
 import { startCups } from './cups'
 import { ensureMarket } from './market'
+import { ROLE } from './roles'
 import data from '../data/fc27.json'
 import world from '../data/world.json'
 
@@ -13,13 +14,6 @@ export interface ClubData { ea: number; name: string; short: string; league: Lea
 /** The big five with their second tiers, then the other top flights of Europe. */
 export const CLUBS = [...(data as unknown as { clubs: ClubData[] }).clubs, ...(world as unknown as { clubs: ClubData[] }).clubs]
 export const DATA_SOURCE = (data as { source: string }).source
-
-/** EA position -> game role and the Italian abbreviation shown in the squad */
-export const ROLE: Record<string, [Pos, string]> = {
-  GK: ['P', 'POR'], CB: ['D', 'DC'], RB: ['D', 'TD'], LB: ['D', 'TS'],
-  CDM: ['C', 'CDC'], CM: ['C', 'CC'], CAM: ['C', 'COC'], RM: ['C', 'ED'], LM: ['C', 'ES'],
-  RW: ['A', 'AD'], LW: ['A', 'AS'], ST: ['A', 'ATT'],
-}
 
 export const FIRST_SEASON_YEAR = 2026
 
