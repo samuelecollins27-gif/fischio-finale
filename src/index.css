@@ -433,7 +433,7 @@ input[type='search'] { width: 100%; }
 .token-fit span { display: block; height: 100%; background: var(--grass); }
 .token-fit span.mid { background: var(--yellow); }
 .token-fit span.low { background: var(--flag); }
-.token-warn { position: absolute; top: 0; right: 10px; font: 700 .62rem/1 var(--f-cond); background: var(--yellow); color: #221a00; border-radius: 3px; padding: 2px 3px; }
+.token-warn { position: absolute; z-index: 1; top: 0; right: 10px; font: 700 .62rem/1 var(--f-cond); background: var(--yellow); color: #221a00; border-radius: 3px; padding: 2px 3px; }
 .token.sel .token-face .face { box-shadow: 0 0 0 3px var(--led), 0 0 18px rgba(255, 182, 39, .7); }
 .tac-side { display: grid; gap: 16px; }
 .tac-side .card > h2 { margin-top: 4px; }
