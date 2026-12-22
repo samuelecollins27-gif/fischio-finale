@@ -119,7 +119,7 @@ export function download(g: Game) {
   const blob = new Blob([JSON.stringify(g)], { type: 'application/json' })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(blob)
-  a.download = `fischio-finale-${g.teams[g.myTeam].short.toLowerCase()}-${g.season}-g${g.round}.json`
+  a.download = `novantesimo-${g.teams[g.myTeam].short.toLowerCase()}-${g.season}-g${g.round}.json`
   a.click()
   URL.revokeObjectURL(a.href)
 }

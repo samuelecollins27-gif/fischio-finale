@@ -7,6 +7,7 @@ import { divName, objectiveFor, seasonLabel, strength } from '../game/season'
 import { deleteCareer, listCareers, persistent, readFile, type CareerMeta } from '../save'
 import { Crest, Ovr, PosTag } from './bits'
 import { Icon } from './icons'
+import logo from './logo.svg'
 
 type Step = 'home' | 'name' | 'league' | 'club'
 
@@ -41,16 +42,16 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
 
   const importFile = async (f: File) => {
     const g = await readFile(f)
-    if (!g) { setError('Questo file non è un salvataggio di Fischio Finale.'); return }
+    if (!g) { setError('Questo file non è un salvataggio di Novantesimo.'); return }
     onCreate(g)
   }
 
   return (
     <div className="menu">
       <header className="menu-top">
-        <button className="brand" onClick={() => { setStep('home'); setPicked(null) }} aria-label="Fischio Finale, menu principale">
-          <span className="brand-mark"><Icon name="whistle" size={22} /></span>
-          <span className="brand-name">Fischio Finale</span>
+        <button className="brand" onClick={() => { setStep('home'); setPicked(null) }} aria-label="Novantesimo, menu principale">
+          <img className="brand-mark" src={logo} alt="" width={40} height={40} />
+          <span className="brand-name">Novantesimo</span>
         </button>
         {step !== 'home' && (
           <ol className="steps" aria-label="Nuova carriera">
@@ -110,7 +111,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
             )}
             {!persistent && <p className="warn">Questo browser non permette di salvare: la carriera resta finché tieni aperta la pagina. Scarica il file per conservarla.</p>}
           </section>
-          <footer className="menu-foot">Dati: {DATA_SOURCE}. Stemmi e nomi appartengono ai rispettivi club; Fischio Finale è un progetto amatoriale senza scopo di lucro.</footer>
+          <footer className="menu-foot">Dati: {DATA_SOURCE}. Stemmi e nomi appartengono ai rispettivi club; Novantesimo è un progetto amatoriale senza scopo di lucro.</footer>
         </main>
       )}
 

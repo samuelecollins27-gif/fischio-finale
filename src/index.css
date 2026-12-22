@@ -1,4 +1,4 @@
-/* Fischio Finale: a night match under the floodlights. Petrol stands, chalk lines, the amber dot-matrix scoreboard. */
+/* Novantesimo: a night match under the floodlights. Petrol stands, chalk lines, the amber dot-matrix scoreboard. */
 :root {
   --ink: #0f1b20;
   --side: #0b161a;
@@ -254,7 +254,7 @@ input[type='search'] { width: 100%; }
 }
 .menu-top { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 32px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 0; }
-.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--led); color: #1a1204; }
+.brand-mark { display: block; width: 40px; height: 40px; border-radius: 10px; }
 .brand-name { font: 700 1.45rem/1 var(--f-cond); letter-spacing: .01em; }
 .steps { display: flex; gap: 18px; counter-reset: s; }
 .steps li { display: flex; align-items: center; gap: 8px; color: var(--fog-2); font-weight: 600; font-size: .92rem; }
