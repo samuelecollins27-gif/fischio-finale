@@ -4,8 +4,11 @@ Un gioco manageriale di calcio leggero, nel browser: scegli un club dei cinque g
 prepara la partita e seguila minuto per minuto.
 
 Squadre e giocatori sono veri: Serie A, Premier League, LaLiga, Bundesliga e Ligue 1 della stagione 2026-27, con le
-rispettive serie cadette (198 club, circa 5.400 giocatori). Ruoli, età e overall vengono dalle valutazioni di
-EA SPORTS FC 27 (ea.com, scaricate il 21 dicembre 2026). Valori di mercato, ingaggi e bilanci sono stime del gioco. Gli stemmi vengono da EA SPORTS FC e, per Inter, Milan e
+rispettive serie cadette (198 club, circa 6.000 giocatori). Ruoli, età e overall vengono dalle valutazioni di
+EA SPORTS FC 27 (ea.com, scaricate il 21 dicembre 2026). Le rose sono completate con gli elenchi della prima squadra
+su Wikipedia e le date di nascita di Wikidata (CC BY-SA, 22 dicembre 2026): chi non ha la carta EA riceve un overall
+stimato dal livello della sua squadra e dall'età (`scripts/wiki-harvest.browser.js`, poi `scripts/merge-wiki.mjs` e
+`scripts/import-fc27.mjs`). Valori di mercato, ingaggi e bilanci sono stime del gioco. Gli stemmi vengono da EA SPORTS FC e, per Inter, Milan e
 Atalanta, da Wikimedia Commons; nomi e stemmi appartengono ai club. È un progetto amatoriale senza scopo di lucro.
 
 ## Come si gioca

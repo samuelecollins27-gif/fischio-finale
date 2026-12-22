@@ -20,6 +20,12 @@ describe('data', () => {
     expect(CLUBS.length).toBe(g.teams.length)
     const rm = squadOf(g, byName(g, 'Real Madrid').id)
     expect(rm.some(p => p.name === 'Kylian Mbappé' && p.skill >= 85 && p.age === 28)).toBe(true)
+    // squads completed from Wikipedia: Bayern's academy players are there, with no duplicate of an EA card
+    const fcb = squadOf(g, byName(g, 'Bayern Monaco').id)
+    expect(fcb.length).toBeGreaterThan(30)
+    expect(new Set(fcb.map(p => p.name)).size).toBe(fcb.length)
+    expect(rm.filter(p => /Vin[ií]cius J/.test(p.name) || p.name === 'Vini Jr.').length).toBe(1)
+    expect(g.players.length).toBeGreaterThan(5900)
     for (const p of g.players) { expect(p.age).toBeGreaterThanOrEqual(15); expect(p.age).toBeLessThanOrEqual(45) }
   })
 

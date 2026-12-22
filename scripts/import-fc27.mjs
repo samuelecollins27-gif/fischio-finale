@@ -92,6 +92,6 @@ for (const [tid, name, ovr, pos, yy, eaId] of raw.rows) {
 }
 for (const c of clubs) c.players.sort((a, b) => b[1] - a[1])
 clubs.sort((a, b) => a.league.localeCompare(b.league) || a.tier - b.tier || a.name.localeCompare(b.name))
-writeFileSync(new URL('../src/data/fc27.json', import.meta.url), JSON.stringify({ source: existsSync(complete) ? 'valutazioni EA SPORTS FC 27 (ea.com, 21/12/2026); rose completate con Wikipedia e date di nascita da Wikidata (22/12/2026), valutazioni stimate per chi non è nel database EA' : 'EA SPORTS FC 27 ratings, ea.com, 21 Dec 2026', clubs }))
+writeFileSync(new URL('../src/data/fc27.json', import.meta.url), JSON.stringify({ source: existsSync(complete) ? 'valutazioni EA SPORTS FC 27 (ea.com); rose completate con Wikipedia e Wikidata (CC BY-SA), con valutazioni stimate per chi non ha la carta EA' : 'EA SPORTS FC 27 ratings, ea.com, 21 Dec 2026', clubs }))
 console.log(clubs.length, 'clubs', clubs.reduce((s, c) => s + c.players.length, 0), 'players')
 for (const [lg, t] of [['ITA', 1], ['ENG', 1], ['ESP', 1], ['GER', 1], ['FRA', 1]]) console.log(lg, clubs.filter(c => c.league === lg && c.tier === t).length)
