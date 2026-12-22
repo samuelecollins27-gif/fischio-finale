@@ -510,6 +510,8 @@ input[type='search'] { width: 100%; }
 
 /* ---------- calendar ---------- */
 .calendar > .seg { margin-bottom: 14px; }
+.fx-head { margin: 4px 0 10px; font-size: 1.05rem; }
+.fixtures + .fx-head { margin-top: 22px; }
 .fixtures { background: var(--deck); border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; }
 .fixtures li { display: grid; grid-template-columns: 34px 28px minmax(0, 1fr) 80px 26px 60px; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid rgba(37, 64, 74, .6); }
 .fixtures li:last-child { border-bottom: 0; }

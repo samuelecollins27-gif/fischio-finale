@@ -533,7 +533,7 @@ function settle(g: Game, c: Cup, r: CupRound, rng: Rng) {
     if (c.winner === g.myTeam) {
       g.board = Math.min(100, g.board + 15)
       news(g, `Avete vinto: ${name}! Battuto in finale ${g.teams[c.runnerUp].name}.`, 'club')
-    } else if (c.runnerUp === g.myTeam || isEuro(c.id) || c.id === 'USC' || cupNation(c.id) === g.teams[g.myTeam]?.league) news(g, text)
+    } else if (c.runnerUp === g.myTeam || isEuro(c.id) || c.id === 'USC' || cupNation(c.id) === g.teams[g.myTeam]?.league) news(g, text, 'lega', c.runnerUp === g.myTeam)
     return
   }
   if (isEuro(c.id)) {

@@ -9,6 +9,9 @@ import { quickPlay, squads } from './quick'
 import { ensureMarket } from './market'
 import { linkFaces } from './faces'
 import { pickEleven } from './tactics'
+import { planFriendlies } from './friendlies'
+import { seasonStarted } from './news'
+import { seeded } from './rng'
 
 /** Bring a save from an older version up to date, or null if it can't be read. */
 export function migrate(raw: unknown): Game | null {
@@ -46,6 +49,7 @@ function slotted(g: Game): Game {
     if (t.lineup.length) t.lineup = pickEleven(g.players.filter(p => t.lineup.includes(p.id) && p.teamId === t.id), t.formation)
   }
   ensureMarket(g)
+  if (!g.friendlies && g.myTeam >= 0 && g.round === 0 && !seasonStarted(g)) planFriendlies(g, seeded(g.season + g.myTeam))
   return g
 }
 
@@ -75,7 +79,7 @@ function widened(old: Game): Game {
   g.news = []
   startCups(g, rng)
   // catch up quietly: nobody's season totals change for matches invented after the fact
-  const target = seen >= LEAGUE_ROUNDS ? ROUNDS : seen === 0 ? leagueSlot(0) : leagueSlot(seen)
+  const target = seen >= LEAGUE_ROUNDS ? ROUNDS : seen === 0 ? 0 : leagueSlot(seen)
   const totals = g.players.map(p => [p.goals, p.assists, p.apps, p.rSum, p.rN, p.last.slice()] as const)
   const budgets = g.teams.map(t => t.budget), prizes = g.finance.prizes, board = g.board
   const isNew = new Set(added.map(t => t.id))
@@ -88,6 +92,6 @@ function widened(old: Game): Game {
   g.teams.forEach((t, i) => { t.budget = budgets[i] })
   g.finance.prizes = prizes
   g.board = board
-  g.news = [{ season: g.season, round: g.round, kind: 'lega', text: 'Novità: arrivano le coppe nazionali, Champions, Europa e Conference League e le prime divisioni di tutta Europa. I turni di coppa già passati sono stati giocati in automatico.' }, ...news].slice(0, 120) as Game['news']
+  g.news = [{ season: g.season, round: g.round, kind: 'lega', unread: true, text: `Novità: arrivano le coppe nazionali, Champions, Europa e Conference League e le prime divisioni di tutta Europa.${target ? ' I turni di coppa già passati sono stati giocati in automatico.' : ''}` }, ...news].slice(0, 120) as Game['news']
   return g
 }

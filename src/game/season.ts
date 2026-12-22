@@ -1,4 +1,4 @@
-import type { Fixture, Game, Objective, Player, Pos, Team } from './types'
+import type { Fixture, Game, MatchReport, Objective, Player, Pos, Team } from './types'
 import { int, shuffle, type Rng } from './rng'
 import { createMatch, finalRatings, playToEnd, possession, type Lookup, type MatchState } from './engine'
 import { fansFor, makePlayer, marketValue, MIN_AT, teamRating, wageFor } from './players'
@@ -9,6 +9,7 @@ import { isMajor, LEAGUES, leagueOf, type LeagueId } from './leagues'
 import { LEAGUE_ROUNDS, leagueSlot, ROUNDS, SLOTS } from './calendar'
 import { advanceCups, aggregate, honoursOf, isEuro, placesOf, rollCoefficients, startCups } from './cups'
 import { quickPlay, squads } from './quick'
+import { planFriendlies } from './friendlies'
 
 export { ROUNDS }
 
@@ -138,9 +139,21 @@ function expectedPoints(g: Game, me: number, opp: number, home: boolean) {
 export const myFixture = (g: Game, round = g.round) =>
   g.fixtures.find(f => f.round === round && (f.home === g.myTeam || f.away === g.myTeam))
 
-const TICKET = 0.04 // k€ per spectator
+export const TICKET = 0.04 // k€ per spectator
 /** Sponsors and other income per matchday, k€, grows with the club's stature. */
 export const commercial = (t: Team) => Math.round((t.tier === 1 ? 1 : 0.5) * 60 * Math.pow(1.2, t.rep - 65))
+
+/** What the post-match page needs to remember of a match. */
+export function reportOf(g: Game, m: MatchState, home: number, away: number, ratings: MatchReport['ratings']): MatchReport {
+  const [ph, pa] = possession(m)
+  const stats = (s: 0 | 1, poss: number) => ({ ...m.sides[s].stats, poss, xg: Math.round(m.sides[s].stats.xg * 100) / 100 })
+  return {
+    season: g.season, round: g.round, home, away, hg: m.sides[0].goals, ag: m.sides[1].goals,
+    events: m.events.map(e => ({ ...e })),
+    stats: [stats(0, ph), stats(1, pa)],
+    ratings, momentum: m.momentum.map(x => Math.round(x * 100) / 100),
+  }
+}
 
 /** Write the results of a played matchday into the game, then run the week: money, market, recovery. */
 export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
@@ -187,13 +200,9 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
       const got = pts > 0 ? 3 : pts === 0 ? 1 : 0
       const exp = expectedPoints(g, g.myTeam, m.sides[1 - mine].teamId, mine === 0)
       g.board = Math.max(0, Math.min(100, Math.round(g.board + (got - exp) * 3.5)))
-      const [ph, pa] = possession(m)
       g.lastReport = {
-        season: g.season, round: g.round, home: f.home, away: f.away, hg: f.hg, ag: f.ag,
+        ...reportOf(g, m, f.home, f.away, ratings),
         ...(f.comp ? { comp: f.comp } : {}), ...(f.aet ? { aet: true } : {}), ...(f.pens ? { pens: f.pens } : {}),
-        events: m.events.map(e => ({ ...e })),
-        stats: [{ ...m.sides[0].stats, poss: ph, xg: Math.round(m.sides[0].stats.xg * 100) / 100 }, { ...m.sides[1].stats, poss: pa, xg: Math.round(m.sides[1].stats.xg * 100) / 100 }],
-        ratings, momentum: m.momentum.map(x => Math.round(x * 100) / 100),
       }
     }
   }
@@ -311,7 +320,7 @@ export function endSeason(g: Game, rng: Rng): void {
     if (low[0].team === g.myTeam) news(g, `Campioni di ${l.lower}!`, 'club')
     if (down.includes(me)) news(g, `Retrocessi in ${l.lower}.`, 'club')
     if (up.includes(me)) news(g, `Promossi in ${l.name}!`, 'club')
-    news(g, `${l.name}: campione ${g.teams[top[0].team].name}. Salgono ${up.map(x => x.name).join(', ')}; scendono ${down.map(x => x.name).join(', ')}.`)
+    news(g, `${l.name}: campione ${g.teams[top[0].team].name}. Salgono ${up.map(x => x.name).join(', ')}; scendono ${down.map(x => x.name).join(', ')}.`, 'lega', l.id === me.league)
   }
 
   // loans end and contracts run out before the summer window opens
@@ -354,6 +363,7 @@ export function endSeason(g: Game, rng: Rng): void {
   g.objective = objectiveFor(g, g.myTeam)
   g.lastReport = null
   news(g, `Inizia la stagione ${seasonLabel(g.season)}. Obiettivo della società: ${g.objective.label.toLowerCase()}.`, 'club')
+  planFriendlies(g, rng)
 }
 
 function squadRep(squad: Player[], t: Team) {

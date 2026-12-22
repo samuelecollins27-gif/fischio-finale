@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Formation, Game, Mentality, Player, Pressing } from '../game/types'
+import type { Fixture, Formation, Game, Mentality, Player, Pressing } from '../game/types'
 import type { Nav } from '../App'
 import { moveTo, clockOf, possession, setFormation, setMentality, setPressing, slotOf, stepMinute, substitute, surname, type MatchState } from '../game/engine'
 import { DIVISIONS, divKey, divName, finishRound, lookup, startRound, strength } from '../game/season'
 import { cupName, matchLabel } from '../game/cups'
+import { finishFriendly, nextFriendly, startFriendly } from '../game/friendlies'
 import { Bar, Crest, Face, Fit, OtherRoles, Ovr, PosTag, Voto } from './bits'
 import { FORMATIONS } from '../game/players'
 import { fitOf } from '../game/tactics'
@@ -33,8 +34,9 @@ export function Momentum({ values, events, minutes = 95 }: { values: number[]; e
 
 export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn: (g: Game) => void) => void }) {
   const players = useMemo(() => lookup(game), [game])
+  const [friendly] = useState(() => !!nextFriendly(game))
   // the round's matches are mutable simulation state; `tick` re-renders after each minute
-  const [ms] = useState(() => startRound(game))
+  const [ms] = useState(() => friendly ? [startFriendly(game)] : startRound(game))
   const [, setTick] = useState(0)
   const [phase, setPhase] = useState<Phase>('pre')
   const [speed, setSpeed] = useState(1)
@@ -48,7 +50,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
   const meT = game.teams[game.myTeam]
   const others = ms.filter(m => m !== mine)
   const inDiv = (m: MatchState, d: { league: string; tier: number }) => { const f = game.fixtures[m.fixture]; return f.league === d.league && f.tier === d.tier }
-  const fx = game.fixtures[mine.fixture]
+  const fx: Partial<Fixture> = friendly ? {} : game.fixtures[mine.fixture]
   const comp = (m: MatchState) => game.fixtures[m.fixture].comp
   const sameDiv = others.filter(m => fx.comp ? comp(m) === fx.comp : inDiv(m, meT))
   const otherDivs = [
@@ -136,9 +138,9 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
           <div className="led-board big" key={flash}>
             <span className="led-txt">{mine.sides[0].goals}</span><span className="led-sep">-</span><span className="led-txt">{mine.sides[1].goals}</span>
           </div>
-          {(fx.comp || mine.pens) && <span className="sb-comp">{mine.pens ? `${mine.pens[0]} – ${mine.pens[1]} ai rigori` : matchLabel(fx)}{mine.agg && fx.leg === 2 && ` · totale ${mine.sides[0].goals + mine.agg[0]} – ${mine.sides[1].goals + mine.agg[1]}`}</span>}
+          {(fx.comp || mine.pens) && <span className="sb-comp">{mine.pens ? `${mine.pens[0]} – ${mine.pens[1]} ai rigori` : matchLabel(fx as Fixture)}{mine.agg && fx.leg === 2 && ` · totale ${mine.sides[0].goals + mine.agg[0]} – ${mine.sides[1].goals + mine.agg[1]}`}</span>}
           <div className="sb-clock"><span className="led-board clock"><span className="led-txt">{clock}'</span></span>
-            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : mine.extraFrom !== undefined ? 'Supplementari' : 'In corso'}</span>
+            <span className="sb-phase">{phase === 'half' ? 'Intervallo' : phase === 'end' ? 'Finale' : phase === 'pause' ? 'In pausa' : phase === 'pre' ? 'Pre-partita' : mine.extraFrom !== undefined ? 'Supplementari' : 'In corso'}{friendly && ', amichevole'}</span>
           </div>
         </div>
         <div className="sb-team">
@@ -153,7 +155,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
         {phase === 'pre' && <button className="btn-primary big" onClick={() => setPhase('run')}><Icon name="whistle" /> Calcio d'inizio</button>}
         {phase === 'run' && <button className="btn-quiet" onClick={() => setPhase('pause')}><Icon name="pause" /> Pausa</button>}
         {(phase === 'pause' || phase === 'half') && <button className="btn-primary" onClick={() => { setOutPick(null); setPhase('run') }}><Icon name="play" /> {phase === 'half' ? 'Secondo tempo' : 'Riprendi'}</button>}
-        {phase === 'end' && <button className="btn-primary big" onClick={() => onDone(g => finishRound(g, ms, Math.random))}>Pagelle e risultati <Icon name="arrow" /></button>}
+        {phase === 'end' && <button className="btn-primary big" onClick={() => onDone(g => friendly ? finishFriendly(g, mine, Math.random) : finishRound(g, ms, Math.random))}>Pagelle e risultati <Icon name="arrow" /></button>}
         {live && (
           <>
             <div className="seg" role="radiogroup" aria-label="Velocità">
@@ -265,7 +267,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
             <DragGhost ghost={ghost} player={ghost ? players.get(ghost.id) : undefined} />
           </section>
 
-          <section className="card scores-card">
+          {!friendly && <section className="card scores-card">
             <h2>{fx.comp ? cupName(fx.comp) : divName(meT)}</h2>
             <Scores list={sameDiv} game={game} />
             {otherDivs.map(({ key, name, list }) => (
@@ -274,7 +276,7 @@ export function Match({ game, nav, onDone }: { game: Game; nav: Nav; onDone: (fn
                 <Scores list={list} game={game} />
               </details>
             ))}
-          </section>
+          </section>}
         </div>
       )}
     </div>

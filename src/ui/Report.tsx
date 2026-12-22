@@ -39,7 +39,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
       </section>
 
       <div className="report-actions">
-        <p>{r.comp && fx ? `${matchLabel(fx)}${extraNote(fx) ? `, ${extraNote(fx)}` : ''}.` : `Sei ${pos}° in classifica.`} {mvp && <>Migliore in campo: <b>{byId.get(mvp[0])?.name}</b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
+        <p>{r.friendly ? 'Amichevole precampionato: gol e cartellini non contano nelle statistiche.' : r.comp && fx ? `${matchLabel(fx)}${extraNote(fx) ? `, ${extraNote(fx)}` : ''}.` : `Sei ${pos}° in classifica.`} {mvp && <>Migliore in campo: <b>{byId.get(mvp[0])?.name}</b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
         <button className="btn-primary" onClick={onClose}>Continua <Icon name="arrow" /></button>
       </div>
 
@@ -94,7 +94,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
               ))}
             </ol>
           )}
-          <h2 className="mt">Gli altri risultati</h2>
+          {!r.friendly && <><h2 className="mt">Gli altri risultati</h2>
           <ul className="scores">
             {roundRes.map(f => (
               <li key={`${f.home}-${f.away}`}>
@@ -103,7 +103,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
                 <span className="sc-t">{game.teams[f.away].name}</span>
               </li>
             ))}
-          </ul>
+          </ul></>}
         </section>
       </div>
     </div>

@@ -7,7 +7,7 @@ import { FREE, lend, listPrice, money, sellBlock, transfer, transferWindow, year
 import { expiring } from './talks'
 
 /** Permanent deals and loans between other clubs in a round of open window. */
-const DEALS = 26, LOANS = 12
+const DEALS = 33, LOANS = 16
 /** Clubs with a full dressing room stop buying */
 const AI_MAX = 33
 
@@ -80,7 +80,8 @@ function bidsForMine(g: Game, rng: Rng, sq: Squads, next: number) {
         const first = roundMoney(max * (0.8 + rng() * 0.15))
         const amount = p.forSale ? Math.min(ask, first) : first
         g.offers.push({ kind: 'buy', playerId: p.id, teamId: t.id, amount, max, expires: matchdayFrom(next, 2) })
-        news(g, `${t.name} offre ${money(amount)} per ${p.name}`, 'mercato')
+        // the badge already counts the offer itself
+        news(g, `${t.name} offre ${money(amount)} per ${p.name}`, 'mercato', false)
       }
     }
     if (p.loanListed && has('loan').length < 2 && rng() < 0.6) {
@@ -89,7 +90,7 @@ function bidsForMine(g: Game, rng: Rng, sq: Squads, next: number) {
         const t = choose(rng, hosts, leagueOfPlayer(g, p))
         const option = rng() < 0.35 ? roundMoney(p.value * (0.95 + rng() * 0.3)) : undefined
         g.offers.push({ kind: 'loan', playerId: p.id, teamId: t.id, amount: 0, max: 0, wagePct: pick(rng, [50, 60, 80, 100]), option, expires: matchdayFrom(next, 2) })
-        news(g, `${t.name} chiede ${p.name} in prestito`, 'mercato')
+        news(g, `${t.name} chiede ${p.name} in prestito`, 'mercato', false)
       }
     }
   }
@@ -99,7 +100,7 @@ function aiDeals(g: Game, rng: Rng, sq: Squads, moved: (p: Player, from: number)
   const mine = g.teams[g.myTeam]
   // the papers cover my league and the big names
   const report = (p: Player, from: Team, to: Team, text: string) => {
-    if (p.skill >= 82 || [from, to].some(t => t.league === mine.league && t.tier === mine.tier && p.skill >= t.rep)) news(g, text, 'mercato')
+    if (p.skill >= 82 || [from, to].some(t => t.league === mine.league && t.tier === mine.tier && p.skill >= t.rep)) news(g, text, 'mercato', false)
   }
   const busy = new Set(g.talks.map(t => t.playerId))
   const others = g.players.filter(p => p.teamId !== g.myTeam && p.teamId !== FREE && !p.loan && p.joined !== g.season && !busy.has(p.id))
@@ -139,6 +140,6 @@ function freeAgents(g: Game, rng: Rng, sq: Squads, moved: (p: Player, from: numb
     const to = pick(rng, clubs)
     transfer(g, p, to.id, 0, wageFor(p.value), p.age >= 31 ? 1 : 2)
     moved(p, FREE)
-    if (p.skill >= 78) news(g, `${p.name} firma da svincolato con ${to.name}`, 'mercato')
+    if (p.skill >= 78) news(g, `${p.name} firma da svincolato con ${to.name}`, 'mercato', false)
   }
 }

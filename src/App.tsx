@@ -6,6 +6,8 @@ import { cloneGame } from './game/clone'
 import { matchLabel } from './game/cups'
 import { slotLabel } from './game/calendar'
 import { divName, endSeason, finishRound, myFixture, seasonLabel, seasonOver, startRound } from './game/season'
+import { nextFriendly, skipFriendlies } from './game/friendlies'
+import { markNewsRead, unreadNews } from './game/news'
 import { Menu } from './ui/Menu'
 import { Dashboard } from './ui/Dashboard'
 import { Squad } from './ui/Squad'
@@ -47,7 +49,6 @@ export default function App() {
   const [page, setPage] = useState<Page>('home')
   const [mode, setMode] = useState<'match' | 'report' | null>(null)
   const [panel, setPanel] = useState<number | null>(null)
-  const [seen, setSeen] = useState(0)
   const current = useRef(game)
 
   useEffect(() => { void importLegacy().then(() => setReady(true)) }, [])
@@ -58,7 +59,6 @@ export default function App() {
     setPage('home')
     setMode(null)
     setPanel(null)
-    setSeen(g ? g.news.length : 0)
     if (g) saveCareer(g)
   }, [])
 
@@ -71,6 +71,10 @@ export default function App() {
     return result
   }, [])
 
+  // news on screen is read, also what comes in while the inbox is open
+  const reading = page === 'inbox' && !mode && !!game && unreadNews(game) > 0
+  useEffect(() => { if (reading) update(markNewsRead) }, [reading, update])
+
   const go = (p: Page) => { setPage(p); setMode(null); window.scrollTo(0, 0) }
 
   if (!ready) return null
@@ -82,11 +86,12 @@ export default function App() {
   const ended = over && page !== 'cups' && page !== 'tables' && page !== 'career'
   const fixture = myFixture(game)
   const myRound = game.fixtures.filter(f => !f.comp && f.round < game.round && (f.home === game.myTeam || f.away === game.myTeam)).length + 1
-  const unread = Math.max(0, game.news.length - seen) + game.offers.length
+  const unread = unreadNews(game) + game.offers.length
+  const friendly = nextFriendly(game)
 
   const proceed = () => {
     if (over) return
-    if (fixture) { setMode('match'); setPanel(null); window.scrollTo(0, 0); return }
+    if (friendly || fixture) { setMode('match'); setPanel(null); window.scrollTo(0, 0); return }
     // nothing to play: on to the club's next match, stopping if somebody makes an offer
     update(g => {
       const offers = g.offers.length
@@ -96,7 +101,9 @@ export default function App() {
   }
   const nav: Nav = { go, player: setPanel, play: proceed, report: () => { if (game.lastReport) { setMode('report'); window.scrollTo(0, 0) } } }
 
-  const cta = over ? null : fixture
+  const cta = over ? null : friendly
+    ? <>Gioca l'amichevole</>
+    : fixture
     ? fixture.comp ? <>Gioca in coppa</> : <>Gioca la {myRound}ª giornata</>
     : <>Vai alla prossima partita</>
 
@@ -115,7 +122,7 @@ export default function App() {
         <nav className="side-nav" aria-label="Sezioni">
           {NAV.map(([id, label, icon]) => (
             <button key={id} className={page === id && !mode ? 'on' : ''} aria-current={page === id && !mode ? 'page' : undefined}
-              onClick={() => { if (id === 'inbox') setSeen(game.news.length); go(id) }}>
+              onClick={() => go(id)}>
               <Icon name={icon} /><span>{label}</span>
               {id === 'inbox' && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
             </button>
@@ -133,7 +140,7 @@ export default function App() {
             <Crest team={me} size={30} />
             <div>
               <h1>{title}</h1>
-              <p>{divName(me)}, stagione {seasonLabel(game.season)}{!over && `, ${slotLabel(game.round, game.season)}`}{!over && fixture?.comp ? `, ${matchLabel(fixture)}` : ''}</p>
+              <p>{divName(me)}, stagione {seasonLabel(game.season)}{!over && (friendly ? ', precampionato' : `, ${slotLabel(game.round, game.season)}`)}{!over && !friendly && fixture?.comp ? `, ${matchLabel(fixture)}` : ''}</p>
             </div>
           </div>
           {!mode && cta && (
@@ -152,7 +159,7 @@ export default function App() {
             <SeasonEnd game={game} onNext={() => update(g => endSeason(g, Math.random))} />
           ) : (
             <>
-              {page === 'home' && <Dashboard game={game} nav={nav} />}
+              {page === 'home' && <Dashboard game={game} nav={nav} onSkip={() => update(skipFriendlies)} />}
               {page === 'squad' && <Squad game={game} nav={nav} />}
               {page === 'tactics' && <Tactics game={game} update={update} nav={nav} />}
               {page === 'calendar' && <Calendar game={game} nav={nav} />}
@@ -169,7 +176,7 @@ export default function App() {
 
       <nav className="tabbar" aria-label="Sezioni">
         {NAV.map(([id, label, icon]) => (
-          <button key={id} className={page === id && !mode ? 'on' : ''} onClick={() => { if (id === 'inbox') setSeen(game.news.length); go(id) }}>
+          <button key={id} className={page === id && !mode ? 'on' : ''} onClick={() => go(id)}>
             <Icon name={icon} size={22} /><span>{label}</span>
             {id === 'inbox' && unread > 0 && <span className="badge">{unread > 9 ? '9+' : unread}</span>}
           </button>
