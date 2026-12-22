@@ -2,6 +2,7 @@ import type { Game, Offer, Player } from './types'
 import { int, seeded, type Rng } from './rng'
 import { MAX_SQUAD, MIN_AT, MIN_SQUAD, roundMoney } from './players'
 import { news } from './news'
+import { LEAGUE_ROUNDS, SLOTS } from './calendar'
 
 /** teamId of a player without a club */
 export const FREE = -1
@@ -19,16 +20,21 @@ export const fixed = (g: Game, p: Player, salt = 0) => seeded(p.id * 7919 + g.se
 
 // ---------- transfer windows ----------
 
-const SUMMER_END = 0.17, WINTER_FROM = 0.47, WINTER_END = 0.62
+/** First and last day (month-day) of the summer and winter windows. */
+const SUMMER_END = '09-01', WINTER_END = '02-02'
+const firstSlotAfter = (day: string) => {
+  const o = (d: string) => (Number(d.slice(0, 2)) >= 7 ? '0' : '1') + d
+  return SLOTS.findIndex(s => o(s.date) > o(day))
+}
+const SUMMER = firstSlotAfter(SUMMER_END), WINTER = firstSlotAfter('01-01'), CLOSED = firstSlotAfter(WINTER_END)
 
 export interface Window { open: boolean; name: 'estivo' | 'invernale'; /** rounds left if open, rounds to wait if closed */ rounds: number }
 
-/** Summer window at the start of the season, winter window halfway through. */
+/** Summer window until 1 September, winter window from 2 January to 2 February. */
 export function transferWindow(g: Game): Window {
-  const s = Math.round(g.rounds * SUMMER_END), w = Math.round(g.rounds * WINTER_FROM), e = Math.round(g.rounds * WINTER_END)
-  if (g.round < s) return { open: true, name: 'estivo', rounds: s - g.round }
-  if (g.round < w) return { open: false, name: 'invernale', rounds: w - g.round }
-  if (g.round < e) return { open: true, name: 'invernale', rounds: e - g.round }
+  if (g.round < SUMMER) return { open: true, name: 'estivo', rounds: SUMMER - g.round }
+  if (g.round < WINTER) return { open: false, name: 'invernale', rounds: WINTER - g.round }
+  if (g.round < CLOSED) return { open: true, name: 'invernale', rounds: CLOSED - g.round }
   return { open: false, name: 'estivo', rounds: Math.max(1, g.rounds - g.round) }
 }
 
@@ -70,7 +76,9 @@ export const wageShare = (p: Player) => p.loan ? Math.round(p.salary * p.loan.wa
 
 /** Half of the wages still due, to end a contract by mutual consent. */
 export function releaseCost(g: Game, p: Player): number {
-  const rounds = (g.rounds - g.round) + (yearsLeft(g, p) - 1) * g.rounds
+  // wages are paid on league matchdays only
+  const left = SLOTS.slice(g.round).filter(s => s.kind === 'league').length
+  const rounds = left + (yearsLeft(g, p) - 1) * LEAGUE_ROUNDS
   return roundMoney(p.salary * rounds * 0.5)
 }
 

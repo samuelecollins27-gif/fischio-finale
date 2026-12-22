@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { Game, Player } from '../game/types'
 import type { Nav } from '../App'
 import { standings } from '../game/season'
-import { LEAGUES, leagueOf, type LeagueId } from '../game/leagues'
+import { isMajor, LEAGUES, leagueOf, MAJORS, type LeagueId } from '../game/leagues'
+import { placesOf } from '../game/cups'
 import { Crest, Face, Results, Voto } from './bits'
 import { avgRating } from './format'
 
@@ -25,19 +26,26 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
       : pool.filter(p => p.rN >= Math.max(1, Math.floor(maxP * 0.5))).sort((a, b) => b.rSum / b.rN - a.rSum / a.rN).map(p => [p, <Voto key="v" value={Math.round(avgRating(p)! * 100) / 100} />] as [Player, React.ReactNode])
   ).slice(0, 15)
   const n = l.relegated
+  const pl = placesOf(game, league)
+  const cl = pl.ucl + pl.uclq, el = cl + pl.uel + pl.uelq, co = el + pl.uecl
+  const pick = (id: LeagueId) => { setLeague(id); if (!isMajor(id)) setTier(1) }
 
   return (
     <div className="tables">
       <div className="tables-head">
         <div className="chips" role="tablist" aria-label="Campionato">
-          {LEAGUES.map(x => (
-            <button key={x.id} role="tab" aria-selected={league === x.id} className={league === x.id ? 'on' : ''} onClick={() => setLeague(x.id)}>{x.country}</button>
+          {MAJORS.map(x => (
+            <button key={x.id} role="tab" aria-selected={league === x.id} className={league === x.id ? 'on' : ''} onClick={() => pick(x.id)}>{x.country}</button>
           ))}
+          <select className={isMajor(league) ? '' : 'on'} aria-label="Altri campionati" value={isMajor(league) ? '' : league} onChange={e => e.target.value && pick(e.target.value as LeagueId)}>
+            <option value="">Resto d'Europa</option>
+            {LEAGUES.filter(x => !isMajor(x.id)).sort((a, b) => a.country.localeCompare(b.country)).map(x => <option key={x.id} value={x.id}>{x.country}</option>)}
+          </select>
         </div>
-        <div className="seg" role="radiogroup" aria-label="Divisione">
+        {l.lower === null ? <b className="league-name">{l.name}</b> : <div className="seg" role="radiogroup" aria-label="Divisione">
           <button role="radio" aria-checked={tier === 1} className={tier === 1 ? 'on' : ''} onClick={() => setTier(1)}>{l.name}</button>
           <button role="radio" aria-checked={tier === 2} className={tier === 2 ? 'on' : ''} onClick={() => setTier(2)}>{l.lower}</button>
-        </div>
+        </div>}
       </div>
       <div className="tables-grid">
         <section className="card flush">
@@ -49,7 +57,7 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
               <tbody>
                 {rows.map((r, i) => {
                   const t = game.teams[r.team]
-                  const zone = tier === 1 ? (i === 0 ? 'z-champ' : i < 4 ? 'z-eu' : i < 6 ? 'z-el' : i >= rows.length - n ? 'z-down' : '') : (i < n ? 'z-up' : i < n + 4 ? 'z-po' : '')
+                  const zone = tier === 1 ? (i === 0 ? 'z-champ' : i < cl ? 'z-eu' : i < el ? 'z-el' : i < co ? 'z-co' : i >= rows.length - n ? 'z-down' : '') : (i < n ? 'z-up' : i < n + 4 ? 'z-po' : '')
                   return (
                     <tr key={r.team} className={`${zone} ${r.team === me.id ? 'mine' : ''}`}>
                       <td className="pos-n">{i + 1}</td>
@@ -67,7 +75,7 @@ export function Tables({ game, nav }: { game: Game; nav: Nav }) {
           </div>
           <p className="legend">
             {tier === 1
-              ? <><span className="z z-champ" /> Campione <span className="z z-eu" /> Champions League <span className="z z-el" /> Europa League <span className="z z-down" /> Retrocessione</>
+              ? <><span className="z z-champ" /> Campione {cl > 1 && <><span className="z z-eu" /> Champions League </>}{el > cl && <><span className="z z-el" /> Europa League </>}<span className="z z-co" /> Conference League {n > 0 && <><span className="z z-down" /> Retrocessione</>}</>
               : <><span className="z z-up" /> Promozione in {l.name} <span className="z z-po" /> A ridosso</>}
           </p>
         </section>

@@ -2,6 +2,8 @@ import type { Game, MatchReport } from '../game/types'
 import type { Nav } from '../App'
 import { surname } from '../game/engine'
 import { standings } from '../game/season'
+import { matchLabel } from '../game/cups'
+import { extraNote } from './Cups'
 import { Bar, Crest, Face, PosTag, Voto } from './bits'
 import { Momentum } from './Match'
 import { EV_ICON } from './format'
@@ -13,12 +15,13 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
   const name = (id: number) => { const p = byId.get(id); return p ? surname(p) : '?' }
   const mine = r.home === game.myTeam ? 0 : 1
   const gf = mine === 0 ? r.hg : r.ag, ga = mine === 0 ? r.ag : r.hg
-  const verdict = gf > ga ? 'Vittoria' : gf < ga ? 'Sconfitta' : 'Pareggio'
+  const fx = game.fixtures.find(f => f.round === r.round && f.home === r.home && f.away === r.away)
+  const verdict = r.pens ? (r.pens[mine] > r.pens[1 - mine] ? 'Vittoria ai rigori' : 'Sconfitta ai rigori') : gf > ga ? 'Vittoria' : gf < ga ? 'Sconfitta' : 'Pareggio'
   const mvp = [...r.ratings].sort((x, y) => y[1] - x[1])[0]
   const me = game.teams[game.myTeam]
   const table = standings(game, me.league, me.tier)
   const pos = table.findIndex(x => x.team === me.id) + 1
-  const roundRes = game.fixtures.filter(f => f.round === r.round && f.league === me.league && f.tier === me.tier && !(f.home === r.home && f.away === r.away))
+  const roundRes = game.fixtures.filter(f => f.round === r.round && (r.comp ? f.comp === r.comp : f.league === me.league && f.tier === me.tier) && !(f.home === r.home && f.away === r.away))
   const key = r.events.filter(e => e.kind === 'goal' || e.kind === 'red' || e.kind === 'sub' || e.kind === 'injury')
 
   return (
@@ -36,7 +39,7 @@ export function Report({ game, report: r, nav, onClose }: { game: Game; report: 
       </section>
 
       <div className="report-actions">
-        <p>{r.friendly ? 'Amichevole precampionato: gol e cartellini non contano nelle statistiche.' : `Sei ${pos}° in classifica.`} {mvp && <>Migliore in campo: <b>{byId.get(mvp[0])?.name}</b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
+        <p>{r.friendly ? 'Amichevole precampionato: gol e cartellini non contano nelle statistiche.' : r.comp && fx ? `${matchLabel(fx)}${extraNote(fx) ? `, ${extraNote(fx)}` : ''}.` : `Sei ${pos}° in classifica.`} {mvp && <>Migliore in campo: <b>{byId.get(mvp[0])?.name}</b> ({String(mvp[1]).replace('.', ',')}).</>}</p>
         <button className="btn-primary" onClick={onClose}>Continua <Icon name="arrow" /></button>
       </div>
 

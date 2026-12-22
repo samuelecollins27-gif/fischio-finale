@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Game } from './game/types'
 import { importLegacy, loadCareer, saveCareer } from './save'
 import { money } from './game/market'
+import { cloneGame } from './game/clone'
+import { matchLabel } from './game/cups'
+import { slotLabel } from './game/calendar'
 import { divName, endSeason, finishRound, myFixture, seasonLabel, seasonOver, startRound } from './game/season'
 import { nextFriendly, skipFriendlies } from './game/friendlies'
 import { markNewsRead, unreadNews } from './game/news'
@@ -11,6 +14,7 @@ import { Squad } from './ui/Squad'
 import { Tactics } from './ui/Tactics'
 import { Calendar } from './ui/Calendar'
 import { Tables } from './ui/Tables'
+import { Cups } from './ui/Cups'
 import { Market } from './ui/Market'
 import { Finance } from './ui/Finance'
 import { Inbox } from './ui/Inbox'
@@ -22,10 +26,10 @@ import { PlayerPanel } from './ui/PlayerPanel'
 import { Crest } from './ui/bits'
 import { Icon, type IconName } from './ui/icons'
 
-export type Page = 'home' | 'squad' | 'tactics' | 'calendar' | 'tables' | 'market' | 'finance' | 'inbox' | 'career'
+export type Page = 'home' | 'squad' | 'tactics' | 'calendar' | 'tables' | 'cups' | 'market' | 'finance' | 'inbox' | 'career'
 const NAV: [Page, string, IconName][] = [
   ['home', 'Panoramica', 'home'], ['squad', 'Rosa', 'squad'], ['tactics', 'Tattica', 'tactics'], ['calendar', 'Calendario', 'calendar'],
-  ['tables', 'Classifiche', 'table'], ['market', 'Mercato', 'market'], ['finance', 'Finanze', 'money'], ['inbox', 'Notizie', 'inbox'],
+  ['tables', 'Classifiche', 'table'], ['cups', 'Coppe', 'cup'], ['market', 'Mercato', 'market'], ['finance', 'Finanze', 'money'], ['inbox', 'Notizie', 'inbox'],
 ]
 
 /** Apply a change to a copy of the game, save it, and return what the change returned. */
@@ -59,7 +63,7 @@ export default function App() {
   }, [])
 
   const update: Update = useCallback(<T,>(fn: (g: Game) => T): T => {
-    const next = structuredClone(current.current!)
+    const next = cloneGame(current.current!)
     const result = fn(next)
     current.current = next
     saveCareer(next)
@@ -78,25 +82,32 @@ export default function App() {
 
   const me = game.teams[game.myTeam]
   const over = seasonOver(game)
+  // with the season over, only the final tables and cups can still be browsed
+  const ended = over && page !== 'cups' && page !== 'tables' && page !== 'career'
   const fixture = myFixture(game)
-  const myRound = game.fixtures.filter(f => f.round < game.round && (f.home === game.myTeam || f.away === game.myTeam)).length + 1
+  const myRound = game.fixtures.filter(f => !f.comp && f.round < game.round && (f.home === game.myTeam || f.away === game.myTeam)).length + 1
   const unread = unreadNews(game) + game.offers.length
   const friendly = nextFriendly(game)
 
   const proceed = () => {
     if (over) return
     if (friendly || fixture) { setMode('match'); setPanel(null); window.scrollTo(0, 0); return }
-    update(g => finishRound(g, startRound(g), Math.random))
+    // nothing to play: on to the club's next match, stopping if somebody makes an offer
+    update(g => {
+      const offers = g.offers.length
+      do finishRound(g, startRound(g), Math.random)
+      while (!seasonOver(g) && !myFixture(g) && g.offers.length <= offers)
+    })
   }
   const nav: Nav = { go, player: setPanel, play: proceed, report: () => { if (game.lastReport) { setMode('report'); window.scrollTo(0, 0) } } }
 
   const cta = over ? null : friendly
     ? <>Gioca l'amichevole</>
     : fixture
-    ? <>Gioca la {myRound}ª giornata</>
-    : <>Turno di riposo: avanti</>
+    ? fixture.comp ? <>Gioca in coppa</> : <>Gioca la {myRound}ª giornata</>
+    : <>Vai alla prossima partita</>
 
-  const title = mode === 'match' ? 'Partita' : mode === 'report' ? 'Dopo la partita' : over ? 'Fine stagione' : NAV.find(n => n[0] === page)?.[1] ?? 'Carriera'
+  const title = mode === 'match' ? 'Partita' : mode === 'report' ? 'Dopo la partita' : ended ? 'Fine stagione' : NAV.find(n => n[0] === page)?.[1] ?? 'Carriera'
 
   return (
     <div className="app">
@@ -129,7 +140,7 @@ export default function App() {
             <Crest team={me} size={30} />
             <div>
               <h1>{title}</h1>
-              <p>{divName(me)}, stagione {seasonLabel(game.season)}{!over && (friendly ? ', precampionato' : `, giornata ${myRound}`)}</p>
+              <p>{divName(me)}, stagione {seasonLabel(game.season)}{!over && (friendly ? ', precampionato' : `, ${slotLabel(game.round, game.season)}`)}{!over && !friendly && fixture?.comp ? `, ${matchLabel(fixture)}` : ''}</p>
             </div>
           </div>
           {!mode && cta && (
@@ -144,7 +155,7 @@ export default function App() {
             <Match game={game} nav={nav} onDone={fn => { update(fn); setMode('report'); window.scrollTo(0, 0) }} />
           ) : mode === 'report' && game.lastReport ? (
             <Report game={game} report={game.lastReport} nav={nav} onClose={() => go('home')} />
-          ) : over ? (
+          ) : ended ? (
             <SeasonEnd game={game} onNext={() => update(g => endSeason(g, Math.random))} />
           ) : (
             <>
@@ -153,6 +164,7 @@ export default function App() {
               {page === 'tactics' && <Tactics game={game} update={update} nav={nav} />}
               {page === 'calendar' && <Calendar game={game} nav={nav} />}
               {page === 'tables' && <Tables game={game} nav={nav} />}
+              {page === 'cups' && <Cups game={game} />}
               {page === 'market' && <Market game={game} update={update} nav={nav} />}
               {page === 'finance' && <Finance game={game} />}
               {page === 'inbox' && <Inbox game={game} update={update} nav={nav} />}

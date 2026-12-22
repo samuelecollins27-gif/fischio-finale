@@ -5,6 +5,7 @@ import { finishFriendly, nextFriendly, planFriendlies, skipFriendlies, startFrie
 import { markNewsRead, news, newsWhen, unreadNews } from './news'
 import { migrate } from './migrate'
 import { aiMarket } from './aimarket'
+import { SLOTS } from './calendar'
 import { seeded } from './rng'
 
 function career(seed = 1) {
@@ -65,6 +66,7 @@ describe('news', () => {
     const g = career(8)
     news(g, 'prima')
     expect(newsWhen(g, g.news[0])).toBe('precampionato')
+    while (SLOTS[g.round].kind !== 'league') finishRound(g, startRound(g), seeded(9))
     const before = g.news.length
     finishRound(g, startRound(g), seeded(9))
     const fresh = g.news.slice(0, g.news.length - before)
@@ -78,7 +80,7 @@ describe('news', () => {
 
   it('light the badge only when they are about my club', () => {
     const g = career(10), rng = seeded(11)
-    for (let i = 0; i < 6; i++) { aiMarket(g, rng); g.round++ }
+    for (let i = 0; i < 12; i++) { aiMarket(g, rng); g.round++ }
     const others = g.news.filter(n => / passa da | va in prestito da | firma da svincolato con /.test(n.text))
     expect(others.length).toBeGreaterThan(0)
     expect(others.some(n => n.unread)).toBe(false)

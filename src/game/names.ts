@@ -1,8 +1,9 @@
-import type { LeagueId } from './leagues'
+import type { LeagueId, MajorId } from './leagues'
+import world from '../data/world.json'
 
 type Pool = { first: string[]; last: string[] }
 
-export const NAMES: Record<LeagueId | 'INT', Pool> = {
+export const NAMES: Record<MajorId | 'INT', Pool> = {
   ITA: {
     first: ['Luca', 'Marco', 'Matteo', 'Andrea', 'Davide', 'Simone', 'Federico', 'Alessio', 'Lorenzo', 'Riccardo', 'Gabriele', 'Tommaso', 'Nicolò', 'Edoardo', 'Filippo', 'Pietro', 'Giacomo', 'Stefano', 'Daniele', 'Mattia', 'Samuele', 'Christian', 'Manuel', 'Emanuele', 'Diego'],
     last: ['Rossetti', 'Bianchini', 'Ferraro', 'Colombo', 'Ricci', 'Marino', 'Greco', 'Galli', 'Conti', 'De Luca', 'Mancini', 'Costa', 'Giordano', 'Rizzo', 'Lombardi', 'Moretti', 'Barbieri', 'Fontana', 'Santoro', 'Mariani', 'Rinaldi', 'Caruso', 'Gatti', 'Pellegrini', 'Palumbo', 'Sanna', 'Fabbri', 'Monti', 'Valentini', 'Serra', 'Leone', 'Longo', 'Gentile', 'Martinelli', 'Vitale', 'Testa', 'Cattaneo', 'Silvestri', 'Neri', 'Benedetti', 'Farina', 'Bellini', 'Basile', 'Riva', 'Donati', 'Piras'],
@@ -27,4 +28,24 @@ export const NAMES: Record<LeagueId | 'INT', Pool> = {
     first: ['Kofi', 'Youssef', 'Mateus', 'Joao', 'Luka', 'Ivan', 'Tiago', 'Rafael', 'Erik', 'Jonas', 'Milan', 'Sami', 'Viktor', 'Elias', 'Noah', 'Amadou', 'Ibrahim', 'Moussa', 'Bruno', 'Santiago', 'Federico', 'Kenji', 'Takumi', 'Arda', 'Kerem'],
     last: ['Ndiaye', 'Okafor', 'Haddad', 'Novak', 'Kovač', 'Lindqvist', 'Moreira', 'Santos', 'Jansen', 'Petrov', 'Mendes', 'Diallo', 'Berg', 'Horvat', 'Sørensen', 'Traoré', 'Camara', 'Mensah', 'Silva', 'Ferreira', 'Van Dijkman', 'De Vries', 'Nowak', 'Kowalski', 'Yilmaz', 'Suzuki', 'Tanaka', 'Rodríguez', 'Fernández', 'Kamara', 'Mbeki', 'Osei', 'Hansen', 'Nielsen', 'Popescu'],
   },
+}
+
+const derived = new Map<LeagueId, Pool>()
+/** Names for made-up youngsters: the big leagues have a list, elsewhere the real players' names get mixed. */
+export function namesFor(league: LeagueId): Pool {
+  if (league in NAMES) return NAMES[league as MajorId]
+  let pool = derived.get(league)
+  if (!pool) {
+    pool = { first: [], last: [] }
+    for (const c of (world as unknown as { clubs: { league: LeagueId; players: [string, ...unknown[]][] }[] }).clubs) {
+      if (c.league !== league) continue
+      for (const [name] of c.players) {
+        const i = name.indexOf(' ')
+        if (i > 0) { pool.first.push(name.slice(0, i)); pool.last.push(name.slice(i + 1)) }
+      }
+    }
+    if (!pool.first.length) pool = NAMES.INT
+    derived.set(league, pool)
+  }
+  return pool
 }

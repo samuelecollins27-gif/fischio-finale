@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import type { Fixture, Friendly, Game } from '../game/types'
 import type { Nav } from '../App'
+import { matchLabel, stageName, cupName } from '../game/cups'
+import { slotLabel } from '../game/calendar'
 import { nextFriendly } from '../game/friendlies'
 import { Crest } from './bits'
+import { extraNote } from './Cups'
 
 export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
   const me = game.teams[game.myTeam]
@@ -16,18 +19,19 @@ export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
   const [md, setMd] = useState(() => Math.max(0, slots.findLastIndex(r => div.some(f => f.round === r && f.hg !== undefined))))
 
   const row = (f: Fixture | Friendly, n: number, friendly = false) => {
+    const x = friendly ? undefined : f as Fixture
     const home = f.home === me.id
     const opp = game.teams[home ? f.away : f.home]
     const played = f.hg !== undefined
     const [gf, ga] = home ? [f.hg!, f.ag!] : [f.ag!, f.hg!]
-    const res = !played ? '' : gf > ga ? 'V' : gf < ga ? 'P' : 'N'
+    const res = !played ? '' : gf > ga || (x?.pens && (home ? x.pens[0] > x.pens[1] : x.pens[1] > x.pens[0])) ? 'V' : gf < ga || x?.pens ? 'P' : 'N'
     const r = game.lastReport
-    const isLast = played && r && !!r.friendly === friendly && r.home === f.home && r.away === f.away && r.season === game.season
+    const isLast = played && r && !!r.friendly === friendly && r.home === f.home && r.away === f.away && r.season === game.season && (friendly || r.round === x!.round)
     return (
-      <li key={n} className={`${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
-        <span className="fx-md">{n}</span>
-        <span className={`fx-ha ${home ? 'h' : 'a'}`}>{home ? 'C' : 'T'}</span>
-        <span className="fx-opp"><Crest team={opp} size={26} /> {opp.name}</span>
+      <li key={n} className={`${x?.comp ? 'cup' : ''} ${f === next ? 'next' : ''} ${played ? 'played' : ''}`}>
+        <span className="fx-md">{x ? slotLabel(x.round, game.season) : n}</span>
+        <span className={`fx-ha ${home ? 'h' : 'a'}`}>{x?.neutral ? 'N' : home ? 'C' : 'T'}</span>
+        <span className="fx-opp"><Crest team={opp} size={26} /> <span>{opp.name}{x?.comp && <small title={matchLabel(x)}>{cupName(x.comp)}, {x.stage === 'LP' ? 'fase campionato' : stageName(x.stage!).toLowerCase()}{extraNote(x) && `, ${extraNote(x)}`}</small>}</span></span>
         <span className="fx-score">{played ? `${f.hg} – ${f.ag}` : f === next ? 'prossima' : ''}</span>
         {res ? <span className={`res res-${res}`}>{res}</span> : <span />}
         {isLast ? <button className="link small" onClick={nav.report}>Pagelle</button> : <span />}
@@ -47,10 +51,10 @@ export function Calendar({ game, nav }: { game: Game; nav: Nav }) {
         {friendlies.length > 0 && <>
           <h2 className="fx-head">Amichevoli precampionato</h2>
           <ol className="fixtures">{friendlies.map((f, i) => row(f, i + 1, true))}</ol>
-          <h2 className="fx-head">Campionato</h2>
+          <h2 className="fx-head">Partite ufficiali</h2>
         </>}
         <ol className="fixtures">
-          {mine.map((f, i) => row(f, i + 1))}
+          {mine.map(f => row(f, f.round))}
         </ol>
         </>
       ) : (

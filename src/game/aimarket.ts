@@ -2,11 +2,12 @@ import type { Game, Player, Team } from './types'
 import { int, pick, weighted, type Rng } from './rng'
 import { MIN_AT, roundMoney, wageFor } from './players'
 import { news } from './news'
+import { matchdayFrom } from './calendar'
 import { FREE, lend, listPrice, money, sellBlock, transfer, transferWindow, yearsLeft } from './market'
 import { expiring } from './talks'
 
 /** Permanent deals and loans between other clubs in a round of open window. */
-const DEALS = 8, LOANS = 4
+const DEALS = 33, LOANS = 16
 /** Clubs with a full dressing room stop buying */
 const AI_MAX = 33
 
@@ -78,7 +79,7 @@ function bidsForMine(g: Game, rng: Rng, sq: Squads, next: number) {
         const t = choose(rng, buyers, leagueOfPlayer(g, p))
         const first = roundMoney(max * (0.8 + rng() * 0.15))
         const amount = p.forSale ? Math.min(ask, first) : first
-        g.offers.push({ kind: 'buy', playerId: p.id, teamId: t.id, amount, max, expires: next + 1 })
+        g.offers.push({ kind: 'buy', playerId: p.id, teamId: t.id, amount, max, expires: matchdayFrom(next, 2) })
         // the badge already counts the offer itself
         news(g, `${t.name} offre ${money(amount)} per ${p.name}`, 'mercato', false)
       }
@@ -88,7 +89,7 @@ function bidsForMine(g: Game, rng: Rng, sq: Squads, next: number) {
       if (hosts.length) {
         const t = choose(rng, hosts, leagueOfPlayer(g, p))
         const option = rng() < 0.35 ? roundMoney(p.value * (0.95 + rng() * 0.3)) : undefined
-        g.offers.push({ kind: 'loan', playerId: p.id, teamId: t.id, amount: 0, max: 0, wagePct: pick(rng, [50, 60, 80, 100]), option, expires: next + 1 })
+        g.offers.push({ kind: 'loan', playerId: p.id, teamId: t.id, amount: 0, max: 0, wagePct: pick(rng, [50, 60, 80, 100]), option, expires: matchdayFrom(next, 2) })
         news(g, `${t.name} chiede ${p.name} in prestito`, 'mercato', false)
       }
     }
