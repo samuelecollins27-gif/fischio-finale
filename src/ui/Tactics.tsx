@@ -3,10 +3,10 @@ import type { Formation, Game, Mentality, Player, Pressing, Team } from '../game
 import type { Nav, Update } from '../App'
 import { squadOf } from '../game/market'
 import { FORMATIONS } from '../game/players'
-import { available, changeFormation, currentBench, currentLineup, fitBand, roleFit, scoreIn, SLOTS, swapPlayers, valueIn } from '../game/tactics'
+import { available, changeFormation, currentBench, currentLineup, fitBand, fitOf, scoreIn, SLOTS, swapPlayers, valueIn } from '../game/tactics'
 import { powers, surname } from '../game/engine'
 import { lookup } from '../game/season'
-import { Face, Fit, Ovr, PosTag, Status } from './bits'
+import { Face, Fit, OtherRoles, Ovr, PosTag, Status } from './bits'
 import { DragGhost, Pitch, useSwapDrag } from './Pitch'
 
 const MENTALITIES: [Mentality, string, string][] = [
@@ -48,7 +48,7 @@ export function Tactics({ game, update, nav }: { game: Game; update: Update; nav
     pressing: me.pressing ?? 'medio', cond: Object.fromEntries(ids.map(id => [id, byId.get(id)!.fitness])),
   }
   const pw = powers(side, lookup(game), me.morale)
-  const outOfRole = ids.filter((id, i) => fitBand(roleFit(byId.get(id)!.role, slots[i].role)) === 'low').map(id => byId.get(id)!)
+  const outOfRole = ids.filter((id, i) => fitBand(fitOf(byId.get(id)!, slots[i].role)) === 'low').map(id => byId.get(id)!)
 
   /** What the eleven gains or loses, in points of value, if two players trade places. */
   const gain = (a: Player, b: Player) => {
@@ -90,32 +90,33 @@ export function Tactics({ game, update, nav }: { game: Game; update: Update; nav
   const setFormation = (f: Formation) => { if (f !== me.formation) edit((t, sq) => changeFormation(t, sq, f)) }
 
   const row = (p: Player) => (
-    <li key={p.id}>
+    <li key={p.id} className="bl-row">
       <button data-pid={p.id} data-scroll="" className={sel?.id === p.id ? 'sel' : ''} onClick={() => tap(p)} aria-pressed={sel?.id === p.id}>
         <PosTag pos={p.pos} role={p.role} />
         <Face p={p} size={30} />
-        <span className="bl-name">{p.name}</span>
+        <span className="bl-name"><span>{p.name}</span><OtherRoles p={p} /></span>
         {!available(p) ? <Status p={p} /> : active && group(active.id) === 'xi' ? <Delta n={gain(active, p)} /> : <Fit value={p.fitness} />}
         <Ovr value={p.skill} />
       </button>
+      <button className="info-btn" onClick={() => nav.player(p.id)} aria-label={`Apri la scheda di ${p.name}`} title="Scheda">i</button>
     </li>
   )
 
   return (
     <div className={`tactics ${ghost ? 'dragging' : ''}`} {...bind}>
       <section className="pitch-wrap">
-        <Pitch formation={me.formation} colors={me.colors} sel={sel?.id ?? null} onTap={tap}
+        <Pitch formation={me.formation} colors={me.colors} sel={sel?.id ?? null} selected={active} onTap={tap} onInfo={p => nav.player(p.id)}
           tokens={ids.map((id, i) => ({ p: byId.get(id)!, slot: i, cond: byId.get(id)!.fitness }))}
           badge={t => active && active.id !== t.p.id ? <Delta n={gain(active, t.p)} /> : null} />
         <div className="pitch-tools">
-          <p className="hint">Tocca due giocatori per scambiarli, o trascina uno sull'altro: in campo, in panchina o in tribuna.</p>
+          <p className="hint">Tocca due giocatori per scambiarli, o trascina uno sull'altro: in campo, in panchina o in tribuna. Da selezionato, Scheda apre la sua pagina.</p>
           <button className="btn-quiet small" disabled={!past.length} onClick={undo}>Annulla</button>
         </div>
         {sel && (
           <div className="swap-bar" role="region" aria-label="Scambio">
             <div className="swap-head">
-              <span><b>{surname(sel)}</b> <small>{group(sel.id) === 'xi' ? `gioca ${roleOf(sel.id)}, chi al suo posto?` : 'al posto di chi?'}</small></span>
-              <button className="link small" onClick={() => nav.player(sel.id)}>Scheda</button>
+              <span><b>{surname(sel)}</b> <PosTag pos={sel.pos} role={sel.role} /> <OtherRoles p={sel} /> <small>{group(sel.id) === 'xi' ? `gioca ${roleOf(sel.id)}, chi al suo posto?` : 'al posto di chi?'}</small></span>
+              <button className="btn-quiet small" onClick={() => nav.player(sel.id)}>Apri scheda</button>
               <button className="icon-btn" onClick={() => setSel(null)} aria-label="Annulla la selezione">×</button>
             </div>
             <div className="swap-list">

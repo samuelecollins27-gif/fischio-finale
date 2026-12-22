@@ -4,7 +4,7 @@ import type { Nav } from '../App'
 import { FREE, money, squadOf, wageBill, yearsLeft } from '../game/market'
 import { currentLineup, MAX_SQUAD } from '../game/players'
 import { avgRating } from './format'
-import { Face, Fit, FormDots, Ovr, PosTag, Status, Voto } from './bits'
+import { Face, Fit, FormDots, OtherRoles, Ovr, PosTag, Status, Voto } from './bits'
 
 const ORDER: Record<Pos, number> = { P: 0, D: 1, C: 2, A: 3 }
 type Sort = 'role' | 'skill' | 'age' | 'fit' | 'avg' | 'goals' | 'value'
@@ -73,7 +73,7 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
           <tbody>
             {squad.map(p => (
               <tr key={p.id} className={`row-click ${xi.has(p.id) ? 'xi' : ''}`} onClick={() => nav.player(p.id)}>
-                <td><PosTag pos={p.pos} role={p.role} /></td>
+                <td className="roles-cell"><PosTag pos={p.pos} role={p.role} /><OtherRoles p={p} /></td>
                 <td className="l name">
                   <Face p={p} size={34} />
                   <button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button>

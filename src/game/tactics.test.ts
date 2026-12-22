@@ -5,7 +5,8 @@ import { lookup } from './season'
 import { squadOf } from './market'
 import { migrate } from './migrate'
 import { FORMATIONS, shape } from './players'
-import { changeFormation, currentBench, currentLineup, roleFit, SLOTS, swapPlayers } from './tactics'
+import { otherRoles } from './roles'
+import { changeFormation, currentBench, currentLineup, fitBand, fitOf, roleFit, SLOTS, swapPlayers } from './tactics'
 
 const setup = () => {
   const g = newGame(21)
@@ -116,5 +117,18 @@ describe('during the match', () => {
     side.onPitch.pop()
     setFormation(m, 0, side.formation === '4-4-2' ? '4-5-1' : '4-4-2', players)
     expect(new Set(side.onPitch.map(id => side.slot[id])).size).toBe(10)
+  })
+})
+
+describe('second roles', () => {
+  it('come from the ratings and count on the pitch', () => {
+    const { g } = setup()
+    const p = g.players.find(x => x.name === 'Joshua Kimmich')!
+    expect(p.role).toBe('CDC')
+    expect(otherRoles(p)).toEqual(expect.arrayContaining(['TD', 'CC']))
+    expect(fitBand(fitOf(p, 'TD'))).toBe('ok')
+    expect(fitOf(p, 'TD')).toBeGreaterThan(roleFit('CDC', 'TD'))
+    expect(fitOf(p, 'CDC')).toBe(1)
+    expect(otherRoles({ ea: 0, role: 'ATT' })).toEqual([])
   })
 })

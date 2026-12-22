@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Player, Pos, Team } from '../game/types'
 import { formOf } from '../game/engine'
+import { otherRoles, ROLE_NAME, ROLE_POS } from '../game/roles'
 import { faceUrl } from '../game/faces'
 import { POS_NAME, voto } from './format'
 
@@ -36,6 +37,13 @@ export function Face({ p, size = 32 }: { p: Player; size?: number }) {
 
 export function PosTag({ pos, role }: { pos: Pos; role?: string }) {
   return <span className={`pos pos-${pos}`} title={POS_NAME[pos]}>{role ?? pos}</span>
+}
+
+/** The other roles he can fill, small, next to the main one. */
+export function OtherRoles({ p }: { p: Player }) {
+  const list = otherRoles(p)
+  if (!list.length) return null
+  return <span className="alt-roles" title={`Può giocare anche: ${list.map(r => ROLE_NAME[r]).join(', ')}`}>{list.map(r => <span key={r} className={`alt-${ROLE_POS[r]}`}>{r}</span>)}</span>
 }
 
 /** Overall in a coloured badge: the colour tells the band at a glance. */

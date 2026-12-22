@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Formation, Player } from '../game/types'
-import { fitBand, roleFit, SLOTS, valueIn } from '../game/tactics'
+import { fitBand, fitOf, SLOTS, valueIn } from '../game/tactics'
+import { otherRoles, rolesOf } from '../game/roles'
 import { surname } from '../game/engine'
 import { Face } from './bits'
 
@@ -80,7 +81,7 @@ function numberOn(hex: string) {
 export interface Token { p: Player; slot: number; cond: number }
 
 /** The formation on the pitch. Tokens glide to their new place when two players trade. */
-export function Pitch({ formation, tokens, colors, sel, onTap, onSlot, badge, compact }: {
+export function Pitch({ formation, tokens, colors, sel, onTap, onSlot, onInfo, selected, badge, compact }: {
   formation: Formation
   tokens: Token[]
   colors: [string, string]
@@ -88,11 +89,17 @@ export function Pitch({ formation, tokens, colors, sel, onTap, onSlot, badge, co
   onTap: (p: Player) => void
   /** tap on a place nobody holds (after a red card) */
   onSlot?: (slot: number) => void
+  /** open the player's page: a small button beside the selected token */
+  onInfo?: (p: Player) => void
+  /** the selected player, on the pitch or not: the places in his roles light up */
+  selected?: Player | null
   /** corner of the token: change in value, match rating, cards */
   badge?: (t: Token) => ReactNode
   compact?: boolean
 }) {
   const slots = SLOTS[formation]
+  // where else the selected player is at home
+  const homes = selected ? rolesOf(selected) : []
   return (
     <div className={`pitch ${compact ? 'compact' : ''}`} role="group" aria-label={`Formazione ${formation}`}>
       <div className="pitch-lines" aria-hidden="true"><span className="pl-box top" /><span className="pl-box bottom" /><span className="pl-circle" /><span className="pl-half" /></div>
@@ -104,22 +111,28 @@ export function Pitch({ formation, tokens, colors, sel, onTap, onSlot, badge, co
       ))}
       {[...tokens].sort((a, b) => a.p.id - b.p.id).map(t => {
         const { p, cond } = t, s = slots[t.slot]
-        const band = fitBand(roleFit(p.role, s.role))
+        const band = fitBand(fitOf(p, s.role))
         const gk = s.pos === 'P'
         return (
-          <button key={p.id} data-pid={p.id} className={`token fit-${band} ${sel === p.id ? 'sel' : ''}`} onClick={() => onTap(p)} aria-pressed={sel === p.id}
+          <button key={p.id} data-pid={p.id} className={`token fit-${band} ${sel === p.id ? 'sel' : homes.includes(s.role) ? 'home' : ''}`} onClick={() => onTap(p)} aria-pressed={sel === p.id}
             style={{ left: `${s.x}%`, bottom: `${s.y + 3}%`, '--shirt': gk ? '#e9c46a' : colors[0], '--trim': gk ? '#222' : colors[1], '--num': gk ? '#222' : numberOn(colors[0]) } as CSSProperties}
-            aria-label={`${p.name}, gioca ${s.role}, ruolo ${p.role}, rende ${valueIn(p, s.role)}, condizione ${Math.round(cond)}%`}>
+            aria-label={`${p.name}, gioca ${s.role}, ruoli ${rolesOf(p).join(', ')}, rende ${valueIn(p, s.role)}, condizione ${Math.round(cond)}%`}>
             <span className="token-face"><Face p={p} size={compact ? 38 : 48} /><span className="shirt">{valueIn(p, s.role)}</span></span>
             <span className="token-name">{surname(p)}</span>
             <span className="token-foot">
               <span className={`token-role r-${band}`}>{s.role}</span>
+              {!compact && rolesOf(p).some(r => r !== s.role) && <span className="token-alt">{(otherRoles(p).length ? rolesOf(p) : [p.role]).filter(r => r !== s.role).slice(0, 3).join(' ')}</span>}
+            </span>
+            <span className="token-foot">
               <span className="token-fit"><span style={{ width: `${cond}%` }} className={cond < 80 ? 'low' : cond < 90 ? 'mid' : ''} /></span>
             </span>
             {badge && <span className="token-badge">{badge(t)}</span>}
           </button>
         )
       })}
+      {onInfo && tokens.filter(t => t.p.id === sel).map(({ p, slot }) => (
+        <button key="info" className="token-info" style={{ left: `${slots[slot].x}%`, bottom: `${slots[slot].y + 3}%` }} onClick={() => onInfo(p)} aria-label={`Apri la scheda di ${p.name}`}>Scheda</button>
+      ))}
     </div>
   )
 }
