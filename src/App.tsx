@@ -78,6 +78,8 @@ export default function App() {
 
   const me = game.teams[game.myTeam]
   const over = seasonOver(game)
+  // with the season over, only the final tables and cups can still be browsed
+  const ended = over && page !== 'cups' && page !== 'tables' && page !== 'career'
   const fixture = myFixture(game)
   const myRound = game.fixtures.filter(f => !f.comp && f.round < game.round && (f.home === game.myTeam || f.away === game.myTeam)).length + 1
   const unread = Math.max(0, game.news.length - seen) + game.offers.length
@@ -98,7 +100,7 @@ export default function App() {
     ? fixture.comp ? <>Gioca in coppa</> : <>Gioca la {myRound}ª giornata</>
     : <>Vai alla prossima partita</>
 
-  const title = mode === 'match' ? 'Partita' : mode === 'report' ? 'Dopo la partita' : over ? 'Fine stagione' : NAV.find(n => n[0] === page)?.[1] ?? 'Carriera'
+  const title = mode === 'match' ? 'Partita' : mode === 'report' ? 'Dopo la partita' : ended ? 'Fine stagione' : NAV.find(n => n[0] === page)?.[1] ?? 'Carriera'
 
   return (
     <div className="app">
@@ -146,7 +148,7 @@ export default function App() {
             <Match game={game} nav={nav} onDone={fn => { update(fn); setMode('report'); window.scrollTo(0, 0) }} />
           ) : mode === 'report' && game.lastReport ? (
             <Report game={game} report={game.lastReport} nav={nav} onClose={() => go('home')} />
-          ) : over ? (
+          ) : ended ? (
             <SeasonEnd game={game} onNext={() => update(g => endSeason(g, Math.random))} />
           ) : (
             <>

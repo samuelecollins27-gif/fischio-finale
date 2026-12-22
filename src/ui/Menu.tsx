@@ -70,7 +70,7 @@ export function Menu({ onOpen, onCreate }: { onOpen: (id: string) => void; onCre
         <main className="menu-home">
           <section className="hero">
             <h1>Prendi una panchina vera.</h1>
-            <p>198 club e oltre 5.400 giocatori dei cinque grandi campionati europei e delle loro serie cadette, con le valutazioni di EA SPORTS FC 27. Scegli la squadra, costruisci la rosa, prepara la partita e vivila minuto per minuto.</p>
+            <p>Oltre 800 club di 53 Paesi e più di 20.000 giocatori, con campionati, coppe nazionali, Champions, Europa e Conference League. Scegli la squadra, costruisci la rosa, prepara la partita e vivila minuto per minuto.</p>
             <div className="hero-cta">
               <button className="btn-primary big" onClick={begin}><Icon name="plus" /> Nuova carriera</button>
               <button className="btn-quiet" onClick={() => file.current?.click()}><Icon name="upload" /> Carica da file</button>
