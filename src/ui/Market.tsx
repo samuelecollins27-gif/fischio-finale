@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import type { Game, Player, Pos } from '../game/types'
 import type { Nav, Update } from '../App'
 import { FREE, listPrice, money, squadOf, transferWindow } from '../game/market'
+import { potText, scouted } from '../game/growth'
 import { coolOff, interest } from '../game/talks'
 import { MAX_SQUAD } from '../game/players'
 import { divName } from '../game/season'
@@ -11,7 +12,10 @@ import { Offers } from './Offers'
 import { Icon } from './icons'
 import { TeamLink } from './links'
 
-type Sort = 'skill' | 'price' | 'age'
+type Sort = 'skill' | 'pot' | 'price' | 'age'
+
+/** What the scouts expect, the middle of their range. */
+const guess = (p: Player) => { const [low, high] = scouted(p, false); return (low + high) / 2 }
 
 type Pool = 'all' | 'listed' | 'free' | 'watch'
 const POOLS: Record<Pool, { label: string; keep: (p: Player, watched: Set<number>) => boolean; hint: string; empty: string }> = {
@@ -53,7 +57,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
       .filter(p => !affordable || p.teamId === FREE || p.value <= me.budget)
       .filter(p => !willing || interest(game, p) >= 2)
       .filter(p => !term || p.name.toLowerCase().includes(term) || (game.teams[p.teamId]?.name.toLowerCase().includes(term) ?? false))
-      .sort((a, b) => sort === 'skill' ? b.skill - a.skill : sort === 'price' ? a.value - b.value : a.age - b.age)
+      .sort((a, b) => sort === 'skill' ? b.skill - a.skill : sort === 'pot' ? guess(b) - guess(a) || b.skill - a.skill : sort === 'price' ? a.value - b.value : a.age - b.age)
       .slice(0, 100)
   }, [game, me.id, me.budget, pool, pos, q, sort, affordable, willing, league, topOnly, maxAge])
 
@@ -106,6 +110,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
           <label>Ordina per
             <select value={sort} onChange={e => setSort(e.target.value as Sort)}>
               <option value="skill">valutazione</option>
+              <option value="pot">potenziale</option>
               <option value="price">prezzo</option>
               <option value="age">età</option>
             </select>
@@ -121,7 +126,7 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
         <div className="table-wrap card flush">
           <table className="grid market-table">
             <thead>
-              <tr><th>Ruolo</th><th className="l">Giocatore</th><th className="hide-s">Età</th><th>Val.</th><th className="l hide-s">Club</th><th className="hide-s">Valore</th><th>Richiesta</th><th className="hide-m">Ingaggio</th><th className="hide-m">Contratto</th><th className="hide-s" /></tr>
+              <tr><th>Ruolo</th><th className="l">Giocatore</th><th className="hide-s">Età</th><th>Val.</th><th className="hide-s">Pot.</th><th className="l hide-s">Club</th><th className="hide-s">Valore</th><th>Richiesta</th><th className="hide-m">Ingaggio</th><th className="hide-m">Contratto</th><th className="hide-s" /></tr>
             </thead>
             <tbody>
               {list.map(p => {
@@ -129,9 +134,10 @@ export function Market({ game, update, nav }: { game: Game; update: Update; nav:
                 return (
                   <tr key={p.id} className="row-click" onClick={() => nav.player(p.id)}>
                     <td className="roles-cell"><PosTag pos={p.pos} role={p.role} /><OtherRoles p={p} /></td>
-                    <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /><small className="show-s who">{p.age} anni, {t ? t.name : 'svincolato'}</small></td>
+                    <td className="l name"><Face p={p} size={34} /><button className="row-name" onClick={e => { e.stopPropagation(); nav.player(p.id) }}>{p.name}</button><Status p={p} /><small className="show-s who">{p.age} anni{p.age <= 25 && `, pot. ${potText(scouted(p, false))}`}, {t ? t.name : 'svincolato'}</small></td>
                     <td className="hide-s">{p.age}</td>
                     <td><Ovr value={p.skill} /></td>
+                    <td className={`hide-s pot-cell ${scouted(p, false)[1] > p.skill ? 'can-grow' : ''}`}>{potText(scouted(p, false))}</td>
                     <td className="l hide-s club-cell">{t ? <TeamLink team={t} nav={nav} size={20}><span>{t.name}<small>{divName(t)}</small></span></TeamLink> : <span>Svincolato</span>}</td>
                     <td className="num hide-s">{money(p.value)}</td>
                     <td className="num">{!t ? 'A zero' : p.forSale ? money(listPrice(game, p)) : <span className="hint-s">su offerta</span>}</td>

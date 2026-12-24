@@ -3,12 +3,17 @@ import { int, pick, type Rng } from './rng'
 import { NAMES, namesFor } from './names'
 import type { LeagueId } from './leagues'
 import { available } from './tactics'
+import { potentialFor } from './growth'
 
-/** Market value in k€: steep in skill (a 90 is worth ~80 M€, a 65 ~2 M€), best at 23–28. */
-export function marketValue(skill: number, age: number): number {
+/**
+ * Market value in k€: steep in skill (a 90 is worth ~80 M€, a 65 ~2 M€), best until 28. Young players are paid for part of
+ * what they can still become; `form` moves it with the season he is having.
+ */
+export function marketValue(skill: number, age: number, pot = skill, form = 1): number {
   const base = 50 * Math.pow(1.16, skill - 40)
-  const ageF = age <= 20 ? 1.3 : age <= 22 ? 1.2 : age <= 28 ? 1 : age <= 30 ? 0.75 : age <= 32 ? 0.5 : 0.3
-  return roundMoney(base * ageF)
+  const ageF = age <= 28 ? 1 : age <= 30 ? 0.75 : age <= 32 ? 0.5 : 0.3
+  const promise = Math.min(3.5, Math.pow(1.16, (pot - skill) * 0.45))
+  return roundMoney(base * ageF * promise * form)
 }
 
 /** Weekly wage in k€. */
@@ -29,9 +34,10 @@ export function playerName(rng: Rng, league: LeagueId): string {
 
 export function makePlayer(rng: Rng, id: number, team: Team, pos: Pos, level: number, age = int(rng, 18, 34)): Player {
   const skill = Math.max(25, Math.min(95, Math.round(level + (rng() - 0.5) * 18 + (age >= 24 && age <= 30 ? 2 : 0) - (age < 20 ? 6 : 0))))
-  const value = marketValue(skill, age)
+  const pot = potentialFor({ id, ea: 0, age, skill })
+  const value = marketValue(skill, age, pot)
   return {
-    id, ea: 0, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, teamId: team.id,
+    id, ea: 0, name: playerName(rng, team.league), pos, role: DEFAULT_ROLE[pos], age, skill, pot, teamId: team.id,
     value, salary: wageFor(value), forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
     assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
   }

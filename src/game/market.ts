@@ -2,6 +2,8 @@ import type { Game, Offer, Player } from './types'
 import { int, seeded, type Rng } from './rng'
 import { MAX_SQUAD, MIN_AT, MIN_SQUAD, roundMoney } from './players'
 import { news } from './news'
+import { monthNow, potentialFor, record } from './growth'
+import { worthOf } from './worth'
 import { LEAGUE_ROUNDS, SLOTS } from './calendar'
 
 /** teamId of a player without a club */
@@ -56,7 +58,12 @@ export function ensureMarket(g: Game) {
   g.watch ??= []
   // bids saved by the first version of the market have no kind: they were gone by the next round anyway
   g.offers = g.offers.filter(o => o.kind)
-  for (const p of g.players) if (!p.until) p.until = contractFor(g, p)
+  const month = monthNow(g)
+  for (const p of g.players) {
+    if (!p.until) p.until = contractFor(g, p)
+    p.pot ??= potentialFor(p, worthOf(p.ea))
+    if (!p.hist) record(p, month)
+  }
 }
 
 /** What each club pays per round, loans split between owner and host. */

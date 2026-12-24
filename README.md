@@ -83,3 +83,7 @@ npm run build   # sito statico in dist/
 ```
 
 Ogni push su `main` esegue i test e pubblica `dist/` su GitHub Pages (`.github/workflows/deploy.yml`).
+
+Storico del valore: `python3 scripts/fetch-values.py` legge le pagine pubbliche dei giocatori su FotMob (circa mezz'ora) e scrive
+`src/data/values.json` (andamento reale fino all'estate 2026, caricato solo aprendo una scheda) e `src/data/talent.json` (ultimo valore dei
+giovani, da cui si stima il potenziale). Potenziale, crescita e aggiornamenti del valore sono in `src/game/growth.ts`.

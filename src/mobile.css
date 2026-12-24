@@ -74,12 +74,12 @@ html:has(.overlay), html:has(.more-overlay) { overflow: hidden; }
   .squad-table th:first-child, .market-table th:first-child { width: 56px; padding-left: 10px; }
   .squad-table td:first-child, .market-table td:first-child { padding-left: 10px; }
   .squad-table th:nth-child(4) { width: 44px; }
-  .squad-table th:nth-child(5) { width: 46px; }
-  .squad-table th:nth-child(10) { width: 54px; }
+  .squad-table th:nth-child(6) { width: 46px; }
+  .squad-table th:nth-child(11) { width: 54px; }
   .market-table th:nth-child(4) { width: 44px; }
-  .market-table th:nth-child(7) { width: 82px; }
-  .market-table td:nth-child(7) { padding-right: 10px; }
-  .market-table th:nth-child(7) { text-align: right; padding-right: 10px; }
+  .market-table th:nth-child(8) { width: 82px; }
+  .market-table td:nth-child(8) { padding-right: 10px; }
+  .market-table th:nth-child(8) { text-align: right; padding-right: 10px; }
   .squad-table .fit-bar { width: 32px; }
   .squad-table td.name, .market-table td.name { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; min-height: 52px; padding-left: 46px; }
   .squad-table td.name .face, .market-table td.name .face { position: absolute; left: 4px; top: 50%; transform: translateY(-50%); }
