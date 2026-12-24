@@ -1,7 +1,8 @@
 import type { Fixture, Game, MatchReport, Objective, Player, Pos, Team } from './types'
 import { int, shuffle, type Rng } from './rng'
 import { createMatch, finalRatings, playToEnd, possession, type Lookup, type MatchState } from './engine'
-import { fansFor, makePlayer, marketValue, MIN_AT, teamRating, wageFor } from './players'
+import { fansFor, makePlayer, MIN_AT, teamRating, wageFor } from './players'
+import { grow, monthIndex, record, revalue, updateValues, VALUE_UPDATES } from './growth'
 import { closeContracts, ensureMarket, FREE, wageBill } from './market'
 import { aiMarket } from './aimarket'
 import { news } from './news'
@@ -253,6 +254,7 @@ export function finishRound(g: Game, matches: MatchState[], rng: Rng): void {
   if (kind === 'league') week(g, rng)
   advanceCups(g, rng)
   g.round++
+  if (VALUE_UPDATES.includes(g.round)) updateValues(g)
 }
 
 /** Weeks of recovery between a slot and the next one. */
@@ -328,11 +330,11 @@ export function endSeason(g: Game, rng: Rng): void {
 
   // ageing and development
   const retired: Player[] = []
+  const june = monthIndex(g.season + 1, 5)
   for (const p of g.players) {
-    p.age++
-    const delta = p.age <= 21 ? int(rng, 0, 5) : p.age <= 24 ? int(rng, -1, 3) : p.age <= 29 ? int(rng, -2, 1) : p.age <= 32 ? int(rng, -3, 0) : int(rng, -5, -1)
-    p.skill = Math.max(30, Math.min(95, p.skill + delta))
-    p.value = marketValue(p.skill, p.age)
+    grow(p, rng)
+    revalue(p)
+    record(p, june)
     // elsewhere wages follow value slowly, as contracts get renewed; mine change only when I renew them
     if (p.teamId !== g.myTeam) p.salary = Math.max(1, Math.round(p.salary * 0.8 + wageFor(p.value) * 0.2))
     p.goals = 0; p.assists = 0; p.apps = 0; p.yellows = 0; p.injured = 0; p.suspended = 0

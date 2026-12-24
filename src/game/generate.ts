@@ -7,6 +7,8 @@ import { fillSquad, makeFixtures, ROUNDS } from './season'
 import { startCups } from './cups'
 import { ensureMarket } from './market'
 import { ROLE } from './roles'
+import { potentialFor } from './growth'
+import { worthOf } from './worth'
 import data from '../data/fc27.json'
 import world from '../data/world.json'
 
@@ -36,9 +38,11 @@ export function addClub(g: Pick<Game, 'teams' | 'players' | 'nextPlayerId'>, c: 
   for (const [name, skill, eaPos, born, ea] of c.players) {
     const [pos, role] = ROLE[eaPos] ?? ['C', 'CC']
     const age = year - born
-    const value = marketValue(skill, age)
+    const id = g.nextPlayerId++
+    const pot = potentialFor({ id, ea, age, skill }, worthOf(ea))
+    const value = marketValue(skill, age, pot)
     g.players.push({
-      id: g.nextPlayerId++, ea: ea ?? 0, name, pos, role, age, skill, teamId: team.id, value, salary: wageFor(value),
+      id, ea: ea ?? 0, name, pos, role, age, skill, pot, teamId: team.id, value, salary: wageFor(value),
       forSale: false, injured: 0, suspended: 0, yellows: 0, goals: 0, apps: 0,
       assists: 0, fitness: 100, rSum: 0, rN: 0, last: [], until: 0,
     })

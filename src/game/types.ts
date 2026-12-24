@@ -14,6 +14,10 @@ export interface Player {
   age: number
   /** 1–99 */
   skill: number
+  /** the overall he can reach; never below skill */
+  pot: number
+  /** his value over the career, flat: month, k€, month, k€… Replaced as a whole, never changed in place */
+  hist?: number[]
   teamId: number
   /** k€ per week */
   salary: number

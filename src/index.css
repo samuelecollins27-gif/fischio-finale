@@ -867,3 +867,37 @@ input[type='search'] { width: 100%; }
   .fixtures li { grid-template-columns: 44px 24px minmax(0, 1fr) 62px 22px; }
   .bracket { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---------- potential and value over the years ---------- */
+.pot-row { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.pot-bar { position: relative; flex: 1 1 130px; max-width: 220px; height: 8px; border-radius: 4px; background: var(--deck-2); overflow: hidden; }
+.pot-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; }
+.pot-max { background: #2d6a8f; }
+.pot-now { background: var(--sky); box-shadow: 2px 0 0 var(--deck); }
+.pot-n { font: 700 1.1rem/1.2 var(--f-cond); }
+.pot-n small { font: 400 .85rem/1.2 var(--f-body); }
+.pot .hint { margin-top: 6px; }
+.vc { min-width: 0; }
+.vc-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; font-weight: 600; }
+.vc-head .up { color: var(--grass); }
+.vc-head .down { color: #ff8d8d; }
+.vc-head small { font-weight: 400; }
+.vc-peak { margin-left: auto; font-weight: 400; color: var(--fog); }
+.vc-peak b { color: var(--chalk); }
+.vc-plot { position: relative; margin-top: 8px; }
+.vc-plot svg { display: block; touch-action: pan-y; }
+.vc-grid { stroke: var(--rule); stroke-width: 1; }
+.vc-tick { fill: var(--fog); font-size: 11px; }
+.vc-area { fill: var(--sky); opacity: .12; }
+.vc-line { fill: none; stroke: var(--sky); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.vc-born { stroke: var(--fog-2); stroke-width: 1; stroke-dasharray: 3 3; }
+.vc-cross { stroke: var(--fog); stroke-width: 1; }
+.vc-dot { fill: var(--sky); stroke: var(--deck); stroke-width: 2; }
+.vc-tip { position: absolute; top: -6px; transform: translateX(-50%); display: grid; justify-items: center; padding: 4px 9px; border-radius: 7px; background: var(--board); border: 1px solid var(--rule-2); pointer-events: none; white-space: nowrap; line-height: 1.25; }
+.vc-tip span { color: var(--fog); font-size: .78rem; }
+.vc-table summary { cursor: pointer; color: var(--fog); padding: 8px 0; font-size: .88rem; }
+.vc-table ul { max-height: 220px; overflow-y: auto; }
+.vc-table li { display: flex; justify-content: space-between; padding: 5px 2px; border-top: 1px solid var(--rule); }
+.pot-cell { white-space: nowrap; color: var(--fog); }
+.pot-cell.can-grow { color: var(--chalk); font-weight: 600; }
+@media (min-width: 901px) and (max-width: 1400px) { :is(.market-table, .squad-table) :is(th, td) { padding-left: 6px; padding-right: 6px; } }

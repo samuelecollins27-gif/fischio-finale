@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Game, Player } from '../game/types'
 import type { Nav, Update } from '../App'
-import { FREE, money, squadOf, toggleWatch, type Outcome } from '../game/market'
+import { FREE, isMine, money, squadOf, toggleWatch, type Outcome } from '../game/market'
 import { talkOf } from '../game/talks'
 import { otherRoles, ROLE_NAME, ROLE_POS, rolesOf } from '../game/roles'
 import { currentLineup } from '../game/players'
@@ -10,6 +10,8 @@ import { Face, Fit, FormDots, Ovr, PosTag, Status, Voto } from './bits'
 import { avgRating, POS_NAME } from './format'
 import { Deal } from './Deal'
 import { TeamLink } from './links'
+import { Potential } from './Potential'
+import { ValueChart } from './ValueChart'
 
 export function PlayerPanel({ game, p, update, nav, locked }: { game: Game; p: Player; update: Update; nav: Nav; locked?: string }) {
   const [msg, setMsg] = useState<Outcome | null>(null)
@@ -38,6 +40,9 @@ export function PlayerPanel({ game, p, update, nav, locked }: { game: Game; p: P
         <div><dt>Ingaggio</dt><dd>{money(p.salary)}<small>/turno</small></dd></div>
         <div><dt>Contratto</dt><dd>{team ? <>{p.until}<small> giugno</small></> : 'Nessuno'}</dd></div>
       </dl>
+
+      <ValueChart key={p.id} p={p} />
+      <Potential p={p} mine={isMine(game, p)} />
 
       <section className="pp-sec">
         <h3>{otherRoles(p).length ? 'Ruoli' : 'Ruolo'}</h3>

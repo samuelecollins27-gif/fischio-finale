@@ -1,3 +1,4 @@
+import { potText, scouted } from '../game/growth'
 import { useState } from 'react'
 import type { Game, Player, Pos } from '../game/types'
 import type { Nav } from '../App'
@@ -7,7 +8,7 @@ import { avgRating } from './format'
 import { Face, Fit, FormDots, OtherRoles, Ovr, PosFilter, PosTag, Status, Voto } from './bits'
 
 const ORDER: Record<Pos, number> = { P: 0, D: 1, C: 2, A: 3 }
-type Sort = 'role' | 'skill' | 'age' | 'fit' | 'avg' | 'goals' | 'value'
+type Sort = 'role' | 'skill' | 'age' | 'fit' | 'avg' | 'goals' | 'pot' | 'value'
 const SORTS: Record<Sort, (a: Player, b: Player) => number> = {
   role: (a, b) => ORDER[a.pos] - ORDER[b.pos] || b.skill - a.skill,
   skill: (a, b) => b.skill - a.skill,
@@ -15,6 +16,7 @@ const SORTS: Record<Sort, (a: Player, b: Player) => number> = {
   fit: (a, b) => a.fitness - b.fitness,
   avg: (a, b) => (avgRating(b) ?? 0) - (avgRating(a) ?? 0),
   goals: (a, b) => b.goals - a.goals || b.assists - a.assists,
+  pot: (a, b) => b.pot - a.pot || b.skill - a.skill,
   value: (a, b) => b.value - a.value,
 }
 
@@ -53,6 +55,7 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
               <th className="l">Giocatore</th>
               {th('age', 'Età', 'hide-s')}
               {th('skill', 'Val.')}
+              {th('pot', 'Pot.', 'hide-s')}
               {th('fit', 'Cond.')}
               <th className="hide-m l">Forma</th>
               <th className="hide-s">Pres.</th>
@@ -76,6 +79,7 @@ export function Squad({ game, nav }: { game: Game; nav: Nav }) {
                 </td>
                 <td className="hide-s">{p.age}</td>
                 <td><Ovr value={p.skill} /></td>
+                <td className={`hide-s pot-cell ${scouted(p, !p.loan)[1] > p.skill ? 'can-grow' : ''}`}>{potText(scouted(p, !p.loan))}</td>
                 <td><Fit value={p.fitness} /></td>
                 <td className="hide-m l"><FormDots p={p} /></td>
                 <td className="hide-s">{p.apps || '–'}</td>
